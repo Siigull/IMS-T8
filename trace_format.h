@@ -22,7 +22,7 @@ extern "C" {
 #endif
 
 #define TRACE_MAGIC       "IMSTRC01"   // 8 bytes
-#define TRACE_VERSION     2
+#define TRACE_VERSION     3
 
 // Bitmasks are u64 → at most 64 logged nodes (sim asserts on more).
 #define TRACE_MAX_NODES   64
@@ -37,8 +37,9 @@ extern "C" {
 //   [12..17]  out.elem[0..4],  out.waste
 //   [18..53]  belt[c].elem[0..4], belt[c].waste  (c = 0..5, conveyors only)
 //   [54]      chem_mass.chem
-#define TRACE_MASS_SLOTS  (TRACE_ELEM_SLOTS*3 + 36 + 1)   // 55
-#define TRACE_MASS_ALL    0x7FFFFFFFFFFFFFULL
+//   [55..60]  belt_chem[c].chem                  (c = 0..5, pipes only)
+#define TRACE_MASS_SLOTS  (TRACE_ELEM_SLOTS*3 + 36 + 1 + 6)   // 61
+#define TRACE_MASS_ALL    0x1FFFFFFFFFFFFFFFULL
 
 // Scalar slots (bit order of the u32 scalar mask; values are appended to
 // the record in this bit order):
@@ -80,10 +81,12 @@ typedef struct {
     uint32_t type;                      // E_Node_Type (or TRACE_NODE_ADDITIVE_STOCK)
     int64_t  input;                     // link ids, -1 = none
     int64_t  output;
+    int64_t  waste_output;              // reject/waste stream (v3)
+    int64_t  chem_input;                // chemical feed link (v3)
     double   mass_capacity;             // HUGE_VAL = unlimited
-    int32_t  belt_cells;                // > 0 for conveyors
+    int32_t  belt_cells;                // > 0 for conveyors/pipes
     char     name[32];
-} TraceNodeInfo;                         // 64 bytes
+} TraceNodeInfo;                         // 88 bytes
 
 typedef struct {
     int64_t  time;                      // sim ms of this settled tick

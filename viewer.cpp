@@ -110,12 +110,14 @@ struct NodeState {
     float  o(int e) const  { return mass[12 + e]; }
     float  belt(int c, int e) const { return mass[18 + c * 6 + e]; }
     float  chem() const { return mass[54]; }
+    float  belt_chem(int c) const { return mass[55 + c]; }   // pipe cells
 
     double mass_t() const { double s = 0; for (int e = 0; e < 6; e++) s += mass[e]; return s; }
     double wip_t()   const { double s = 0; for (int e = 0; e < 6; e++) s += mass[6 + e]; return s; }
     double out_t()   const { double s = 0; for (int e = 0; e < 6; e++) s += mass[12 + e]; return s; }
     double belt_t()  const { double s = 0; for (int e = 0; e < 36; e++) s += mass[18 + e]; return s; }
-    double level()   const { return mass_t() + wip_t() + out_t() + belt_t() + chem(); }
+    double belt_chem_t() const { double s = 0; for (int c = 0; c < 6; c++) s += mass[55 + c]; return s; }
+    double level()   const { return mass_t() + wip_t() + out_t() + belt_t() + belt_chem_t() + chem(); }
 };
 
 struct InflowEvent  { i64 t; float tons; };
@@ -148,7 +150,7 @@ struct Node {
 
 enum NodeTypeId {                             // mirrors E_Node_Type in the sim
     T_MINER = 0, T_CHEM_SRC, T_CHEM_DISRUPTION, T_CHEM_SCRUM, T_ADDITIVE_SRC,
-    T_TRUCK, T_CRUSHER, T_CONVEYOR, T_FLOTATION, T_TAILINGS
+    T_TRUCK, T_CRUSHER, T_CONVEYOR, T_PIPE, T_FLOTATION, T_DIGEST, T_TAILINGS
 };
 
 // timeline marker: a segment [t0,t1] (point if t0==t1)
@@ -203,7 +205,9 @@ static Color type_color(uint32_t t) {
         case T_TRUCK:           return { 240, 136, 62, 255 };
         case T_CRUSHER:         return { 255, 123, 114, 255 };
         case T_CONVEYOR:        return { 234, 197, 79, 255 };
+        case T_PIPE:            return { 63, 185, 205, 255 };
         case T_FLOTATION:       return { 63, 185, 80, 255 };
+        case T_DIGEST:          return { 35, 208, 160, 255 };
         case T_TAILINGS:        return { 168, 135, 164, 255 };
         default:                return { 150, 150, 150, 255 };
     }
@@ -326,7 +330,7 @@ static bool load_trace(const char* path) {
                 se.mx = (float)std::max((double)se.mx, v);
                 se.last = (float)v;
             };
-            upd(s.mass, run[i].mass_t());
+            upd(s.mass, run[i].mass_t() + run[i].belt_chem_t());   // pipes: chem cells
             upd(s.wip,  run[i].wip_t());
             upd(s.out,  run[i].out_t());
             upd(s.chem, run[i].chem());
@@ -340,7 +344,8 @@ static bool load_trace(const char* path) {
             }
             if (nd.info.type == T_CHEM_SCRUM && before.chem_last_scrum != run[i].chem_last_scrum)
                 TR.marks.push_back({ time, time, N_SCRUM });
-            if (nd.info.type == T_FLOTATION && st3[0] == 2 && prev_state3[i][0] == 1)
+            if ((nd.info.type == T_FLOTATION || nd.info.type == T_DIGEST) &&
+                st3[0] == 2 && prev_state3[i][0] == 1)
                 TR.marks.push_back({ time, time, N_CAMPAIGN });
         }
         if (tick_bad) { TR.ticks.pop_back(); TR.ticked.pop_back(); TR.truncated = true; break; }
@@ -489,6 +494,7 @@ static struct UIState {
     int    k = 0;                    // current tick index
     int    s24_k = -3;               // 24h-ago cache (table), -3 = invalid
     float  insp_scroll = 0, insp_h = 0;
+    int    table_scroll = 0;
     NodeState s24[TRACE_MAX_NODES];
     std::vector<size_t> inflow_cursor;   // per-node event cursors (particles)
 } UI;
@@ -681,7 +687,7 @@ static void stat_line(float x, float y, float w, const char* label, const char* 
 // ============================================================================
 
 struct Layout {
-    float top_bar_h = 54, timeline_h = 178, table_h = 190, inspector_w = 440;
+    float top_bar_h = 54, timeline_h = 178, table_h = 198, inspector_w = 440;
     Rectangle timeline{}, graph{}, inspector{}, table{};
     Rectangle tl_minimap{ -1,-1,-1,-1 };
     bool screenshot_mode = false;
@@ -717,36 +723,52 @@ static void default_layout() {
         const char* name = n.info.name;
         n.size = { 200, 110 };
         if (n.info.type == T_CONVEYOR)  n.size = { 252, 106 };
+        if (n.info.type == T_PIPE)      n.size = { 252, 106 };
         if (n.info.type == T_FLOTATION) n.size = { 210, 150 };
+        if (n.info.type == T_DIGEST)    n.size = { 236, 178 };
         if (n.info.type == T_TAILINGS)  n.size = { 200, 156 };
         if (n.info.type == T_CHEM_SRC)  n.size = { 232, 132 };
         if (n.info.type == T_CHEM_DISRUPTION) n.size = { 208, 74 };
         if (n.info.type == T_CHEM_SCRUM) n.size = { 210, 108 };
         if (n.info.type == TRACE_NODE_ADDITIVE_STOCK) n.size = { 208, 74 };
-        if      (!strcmp(name, "Mine"))           n.pos = { 40, 420 };
-        else if (!strcmp(name, "Haul truck"))     n.pos = { 250, 560 };
-        else if (!strcmp(name, "Crusher"))       n.pos = { 430, 420 };
-        else if (!strcmp(name, "Belt conveyor"))  n.pos = { 720, 432 };
-        else if (!strcmp(name, "Flotation"))      n.pos = { 1050, 402 };
-        else if (!strcmp(name, "Tailings dam"))   n.pos = { 1350, 392 };
-        else if (!strcmp(name, "Chem market"))    n.pos = { 60, 64 };
-        else if (!strcmp(name, "Acid supplier"))  n.pos = { 400, 48 };
-        else if (!strcmp(name, "Acid S&OP"))      n.pos = { 400, 220 };
-        else if (!strcmp(name, "Additive stock")) n.pos = { 60, 190 };
+        if      (!strcmp(name, "Mine"))              n.pos = { 40, 355 };
+        else if (!strcmp(name, "Haul truck"))        n.pos = { 250, 495 };
+        else if (!strcmp(name, "Crusher"))          n.pos = { 430, 355 };
+        else if (!strcmp(name, "Belt conveyor"))     n.pos = { 780, 365 };
+        else if (!strcmp(name, "Flotation"))         n.pos = { 1130, 335 };
+        else if (!strcmp(name, "Tailings dam"))      n.pos = { 1500, 325 };
+        // digestion row: the concentrate wraps down and continues right
+        else if (!strcmp(name, "Concentrate belt"))  n.pos = { 60, 600 };
+        else if (!strcmp(name, "Acid digest"))       n.pos = { 420, 560 };
+        else if (!strcmp(name, "PLS belt"))          n.pos = { 780, 600 };
+        else if (!strcmp(name, "PLS store"))         n.pos = { 1090, 585 };
+        else if (!strcmp(name, "Residue pond"))     n.pos = { 1400, 565 };
+        // chem supply tier
+        else if (!strcmp(name, "Chem market"))      n.pos = { 60, 50 };
+        else if (!strcmp(name, "Acid supplier"))    n.pos = { 400, 36 };
+        else if (!strcmp(name, "Acid pipe"))        n.pos = { 700, 36 };
+        else if (!strcmp(name, "Acid S&OP"))        n.pos = { 400, 185 };
+        else if (!strcmp(name, "Additive stock"))   n.pos = { 60, 170 };
         else {  // unknown node: auto grid on the right
             int col = (int)i % 2, row = (int)i / 2;
             n.pos = { 1620.f + col * 230, 60.f + row * 170 };
         }
         if (n.info.type == T_TRUCK) n.draggable = false;
     }
-    float minx = 1e9, miny = 1e9, maxx = -1e9, maxy = -1e9;
-    for (auto& n : TR.nodes) {
-        minx = std::min(minx, n.pos.x); miny = std::min(miny, n.pos.y);
-        maxx = std::max(maxx, n.pos.x + n.size.x); maxy = std::max(maxy, n.pos.y + n.size.y);
+    // Cards are fixed pixel size, so their world footprint depends on the
+    // zoom (size / z). Fit twice: the second pass measures bounds at the
+    // zoom the first pass chose.
+    float z = 1.0f, minx = 0, miny = 0, maxx = 0, maxy = 0;
+    for (int pass = 0; pass < 2; pass++) {
+        minx = 1e9; miny = 1e9; maxx = -1e9; maxy = -1e9;
+        for (auto& n : TR.nodes) {
+            minx = std::min(minx, n.pos.x); miny = std::min(miny, n.pos.y);
+            maxx = std::max(maxx, n.pos.x + n.size.x / z); maxy = std::max(maxy, n.pos.y + n.size.y / z);
+        }
+        float w = maxx - minx + 40, h = maxy - miny + 40;
+        z = clampd(std::min(LY.graph.width / w, LY.graph.height / h), 0.70f, 1.0f);
     }
-    float w = maxx - minx + 90, h = maxy - miny + 90;
-    float fit = std::min(LY.graph.width / w, LY.graph.height / h);
-    UI.zoom_t = UI.zoom = clampd(fit, 0.75f, 1.0f);
+    UI.zoom_t = UI.zoom = z;
     UI.cam_t = UI.cam = { (minx + maxx) / 2, (miny + maxy) / 2 };
 }
 
@@ -916,14 +938,15 @@ static void draw_node(int n) {
 
     float ix = r.x + 12, iw = r.width - 24, y = r.y + th + 8;
 
-    if (nd.info.type == T_CONVEYOR) {
+    if (nd.info.type == T_CONVEYOR || nd.info.type == T_PIPE) {
         int cells = nd.info.belt_cells > 0 ? nd.info.belt_cells : 6;
+        bool is_pipe = nd.info.type == T_PIPE;
         float cw = (iw - (cells - 1) * 4) / cells;
         float chh = 30;
         int head = ((st.belt_head % cells) + cells) % cells;
         for (int c = 0; c < cells; c++) {
             float cx = ix + c * (cw + 4);
-            double tons = 0; for (int e = 0; e < 6; e++) tons += st.belt(c, e);
+            double tons = is_pipe ? st.belt_chem(c) : [&]{ double s = 0; for (int e = 0; e < 6; e++) s += st.belt(c, e); return s; }();
             DrawRectangle(cx, y, cw, chh, COL_PANEL2);
             double u = clampd(tons / (double)nd.info.mass_capacity, 0, 1);
             if (tons > 0.01) DrawRectangle(cx + 1, y + chh - 3 - (chh - 6) * (float)u + 1.5f, cw - 2, (chh - 6) * (float)u, Fade(nd.color, 0.7f));
@@ -932,11 +955,11 @@ static void draw_node(int n) {
             text_r(F13, cx + cw, y + chh + 3, b, tons > 0.01 ? COL_DIM : COL_FAINT);
         }
         y += chh + 20;
-        double tot = st.belt_t();
+        double tot = is_pipe ? st.belt_chem_t() : st.belt_t();
         if (tot > 0.01) {
             snprintf(b, sizeof b, "%s", fmt_tons2(tot).c_str());
-            text(F13, ix, y, "belt", COL_FAINT); text_r(F13, ix + iw, y, b, COL_TEXT);
-        } else { text(F13, ix, y, "belt empty", COL_FAINT); }
+            text(F13, ix, y, is_pipe ? "in pipe" : "belt", COL_FAINT); text_r(F13, ix + iw, y, b, COL_TEXT);
+        } else { text(F13, ix, y, is_pipe ? "pipe empty" : "belt empty", COL_FAINT); }
     } else if (nd.info.type == T_TAILINGS) {
         float fh = r.height - th - 20;
         DrawRectangle(ix, y - 2, iw, fh, COL_PANEL2);
@@ -1002,6 +1025,26 @@ static void draw_node(int n) {
                 text_trunc(F13, ix, y, b, COL_FAINT, iw);
             }
         }
+    } else if (nd.info.type == T_DIGEST) {
+        // acid digest: ore feed in, acid in, PLS out — like flotation + acid
+        float tw = 40;
+        DrawRectangle(ix + iw - tw, y - 4, tw, 108, COL_PANEL2);
+        double au = clampd(st.chem() / 200.0, 0, 1);
+        if (au > 0.005) DrawRectangle(ix + iw - tw + 2, y - 4 + 108 * (1 - (float)au) + 2, tw - 4, 108 * (float)au - 4, Fade(COL_ACCENT, 0.55f));
+        float vw = iw - tw - 14;
+        snprintf(b, sizeof b, "%s", fmt_tons2(st.mass_t()).c_str());
+        stat_line(ix, y, vw, "feed", b, COL_TEXT, st.mass_t(), 100, nd.color); y += 27;
+        snprintf(b, sizeof b, "%s", fmt_tons2(st.chem()).c_str());
+        stat_line(ix, y, vw, "acid", b, st.chem() < 5 ? COL_BAD : COL_TEXT, st.chem(), 200, COL_ACCENT); y += 27;
+        snprintf(b, sizeof b, "%s", fmt_tons2(st.wip_t()).c_str());
+        stat_line(ix, y, vw, "wip", b, st.wip_t() > 0 ? COL_WARN : COL_FAINT, st.wip_t(), 40, COL_WARN); y += 27;
+        snprintf(b, sizeof b, "%s", fmt_tons2(st.out_t()).c_str());
+        stat_line(ix, y, vw, "PLS", b, COL_GOOD, st.out_t(), 60, COL_GOOD); y += 27;
+        double tot = st.wip_t(), reo = 0;
+        for (int e = 0; e < 5; e++) reo += st.w(e);
+        snprintf(b, sizeof b, "grade %.1f%%   next %s", tot > 1 ? 100 * reo / tot : 0.0,
+                 fmt_next(st.next_tick, UI.t).c_str());
+        text_trunc(F13, ix, y + 2, b, st.next_tick > UI.t ? COL_ACCENT : COL_FAINT, vw);
     } else {
         // generic processor card: stock/wip/out + elements + footer
         double vw = iw;
@@ -1043,9 +1086,18 @@ static void draw_node(int n) {
         DrawRectangleRoundedLinesEx({ r.x - 3, r.y - 3, r.width + 6, r.height + 6 }, 0.09f, 6, 1.3f, Fade(COL_TEXT, 0.18f));
 }
 
-// 3-segment orthogonal route from src right edge to dst left edge
+// 3-segment orthogonal route from src right edge to dst left edge.
+// When the destination sits left of the source (a wrapped row), route down
+// from the source's bottom and into the destination's top instead.
 static void edge_route(int from, int to, Vector2 pts[4]) {
     Rectangle a = node_rect(from), b = node_rect(to);
+    if (b.x + b.width * 0.5f < a.x + a.width * 0.5f) {   // wrap: down and around
+        Vector2 p0 = { a.x + a.width * 0.5f, a.y + a.height };
+        Vector2 p3 = { b.x + b.width * 0.5f, b.y };
+        float my = (p0.y + p3.y) / 2;
+        pts[0] = p0; pts[1] = { p0.x, my }; pts[2] = { p3.x, my }; pts[3] = p3;
+        return;
+    }
     Vector2 p0 = { a.x + a.width, a.y + a.height * 0.42f };
     Vector2 p3 = { b.x, b.y + b.height * 0.42f };
     float mx = (p0.x + p3.x) / 2;
@@ -1489,8 +1541,9 @@ static void draw_inspector() {
     vline("stock (t)", st.mass_t());
     vline("wip (t)", st.wip_t());
     vline("product (t)", st.out_t());
-    if (nd.info.belt_cells > 0) vline("belt (t)", st.belt_t());
-    if (nd.info.type == T_CHEM_SRC) vline("acid tank (t)", st.chem());
+    if (nd.info.belt_cells > 0 && nd.info.type == T_CONVEYOR) vline("belt (t)", st.belt_t());
+    if (nd.info.belt_cells > 0 && nd.info.type == T_PIPE) vline("acid in pipe (t)", st.belt_chem_t());
+    if (nd.info.type == T_CHEM_SRC || nd.info.type == T_DIGEST) vline("acid stock (t)", st.chem());
     vline("total (t)", st.level());
     vline("arrived to date (t)", cum_in_at(nd, UI.t));
     y += 10;
@@ -1518,7 +1571,17 @@ static void draw_inspector() {
     draw_series_chart({ x, y, iw, 78 }, UI.sel, 0, TR.t_end); y += 78 + 20;
 
     text(FB16, x, y, "STATE OVER TIME", COL_TEXT);
-    text(F13, x + 150, y + 2, "rows: proc · truck · conv", COL_FAINT);
+    {
+        bool hp = false, ht = false, hc = false;
+        for (auto& sc : nd.state_changes)
+            hp |= (sc.field == 0), ht |= (sc.field == 1), hc |= (sc.field == 2);
+        char rb[64] = "rows:";
+        if (hp) strcat(rb, " proc");
+        if (ht) strcat(rb, " truck");
+        if (hc) strcat(rb, " conv");
+        if (nd.state_changes.empty()) strcat(rb, " (arrival events)");
+        text(F13, x + 150, y + 2, rb, COL_FAINT);
+    }
     y += 19;
     draw_state_strip({ x, y, iw, 34 }, UI.sel); y += 46;
 
@@ -1575,13 +1638,22 @@ static void draw_table() {
     for (int i = 1; i < NC; i++) colx[i] = colx[i - 1] + cols[i - 1].w;
 
     float y = r.y + 10;
-    for (int i = 0; i < NC; i++) {
-        if (cols[i].right) text_r(F13, colx[i] + cols[i].w - 6, y, cols[i].head, COL_FAINT);
-        else text(F13, colx[i], y, cols[i].head, COL_FAINT);
+    int rows_cap = (int)((r.height - 48) / 17);
+    int ncols = ((int)TR.nodes.size() + rows_cap - 1) / rows_cap;
+    if (ncols > 2) ncols = 2;   // beyond two columns, scroll (wheel over the table)
+    float col_span = r.width / ncols;
+
+    for (int c = 0; c < ncols; c++) {
+        float x0c = r.x + 4 + c * col_span;
+        colx[0] = x0c;
+        for (int i = 1; i < NC; i++) colx[i] = colx[i - 1] + cols[i - 1].w;
+        for (int i = 0; i < NC; i++) {
+            if (cols[i].right) text_r(F13, colx[i] + cols[i].w - 6, y, cols[i].head, COL_FAINT);
+            else text(F13, colx[i], y, cols[i].head, COL_FAINT);
+        }
     }
     DrawLine(r.x, y + 16, r.x + r.width, y + 16, Fade(COL_BORDER, 0.6f));
-    y += 22;
-    float rh = 19;
+    float rh = 17;
 
     static NodeState s24[TRACE_MAX_NODES];
     int k24 = tick_at(std::max(0.0, UI.t - MS_DAY));
@@ -1591,16 +1663,24 @@ static void draw_table() {
         memcpy(UI.s24, s24, sizeof(s24));
     }
 
-    int rows = std::min((int)((r.height - 48) / rh), (int)TR.nodes.size());
+    int rows = std::min(rows_cap * ncols, (int)TR.nodes.size() - UI.table_scroll * rows_cap * ncols);
     for (int n = 0; n < rows; n++) {
-        Rectangle row_r = { r.x, y - 2, r.width, rh };
+        int nn = n + UI.table_scroll * rows_cap * ncols;
+        if (nn >= (int)TR.nodes.size()) break;
+        int c = n / rows_cap;
+        if (c >= ncols) break;
+        float x0c = r.x + 4 + c * col_span;
+        colx[0] = x0c;
+        for (int i = 1; i < NC; i++) colx[i] = colx[i - 1] + cols[i - 1].w;
+        y = r.y + 32 + (n % rows_cap) * rh;              // reset per column
+        Rectangle row_r = { x0c, y - 2, col_span - 12, rh };
         bool hover = CheckCollisionPointRec(UI.mouse, row_r);
-        if (n == UI.sel) DrawRectangleRec(row_r, Fade(COL_ACCENT, 0.12f));
+        if (nn == UI.sel) DrawRectangleRec(row_r, Fade(COL_ACCENT, 0.12f));
         else if (hover) DrawRectangleRec(row_r, Fade(COL_TEXT, 0.045f));
-        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && hover) UI.sel = n;
+        if (IsMouseButtonPressed(MOUSE_LEFT_BUTTON) && hover) UI.sel = nn;
 
-        NodeState& st = FR.st[n];
-        Node& nd = TR.nodes[n];
+        NodeState& st = FR.st[nn];
+        Node& nd = TR.nodes[nn];
         char b[64];
 
         DrawRectangle(colx[0], y + 4, 10, 10, nd.color);
@@ -1608,7 +1688,7 @@ static void draw_table() {
 
         const char* sname = proc_name(st.proc_state);
         if (nd.info.type == T_TRUCK) sname = truck_name(st.truck_state);
-        else if (nd.info.type == T_CONVEYOR) sname = conv_name(st.conv_state);
+        else if (nd.info.type == T_CONVEYOR || nd.info.type == T_PIPE) sname = conv_name(st.conv_state);
         else if (nd.info.type == T_CHEM_DISRUPTION) sname = st.disrupted_until > UI.t ? "DISRUPTED" : "calm";
         else if (nd.info.type == T_CHEM_SRC) sname = "supplying";
         else if (nd.info.type == T_CHEM_SCRUM) sname = "S&OP";
@@ -1720,9 +1800,25 @@ static void draw_topbar() {
     for (size_t n = 0; n < TR.nodes.size(); n++) {
         uint32_t ty = TR.nodes[n].info.type;
         if (ty == T_MINER)     kpi("mined", cum_in_at(TR.nodes[n], UI.t), TR.nodes[n].color);
-        if (ty == T_FLOTATION) kpi("concentrate", FR.st[n].out_t(), COL_GOOD);
-        if (ty == T_TAILINGS)  kpi("tailings", FR.st[n].mass_t(), TR.nodes[n].color);
+        if (ty == T_FLOTATION) kpi("conc", FR.st[n].out_t(), COL_GOOD);
         if (ty == T_CHEM_SRC)  kpi("acid", FR.st[n].chem(), COL_ACCENT);
+    }
+    // tailings / residue / PLS KPIs, classified by name
+    {
+        double dam = 0, pond = 0, pls = 0;
+        for (size_t n = 0; n < TR.nodes.size(); n++) {
+            uint32_t ty = TR.nodes[n].info.type;
+            const char* nm = TR.nodes[n].info.name;
+            if (ty == T_TAILINGS) {
+                if (strstr(nm, "pond")) pond += FR.st[n].mass_t();
+                else if (strstr(nm, "dam")) dam += FR.st[n].mass_t();
+                else if (strstr(nm, "store")) pls += FR.st[n].mass_t();
+            }
+            if (ty == T_DIGEST) pls += FR.st[n].out_t();
+        }
+        if (dam > 0) kpi("tailings", dam, Color{ 168, 135, 164, 255 });
+        if (pond > 0) kpi("residue", pond, COL_DIM);
+        if (pls > 0) kpi("PLS total", pls, Color{ 35, 208, 160, 255 });
     }
 
     // ---- right-side zone
@@ -1819,6 +1915,35 @@ static void draw_graph() {
         }
     }
 
+    // waste/reject streams (flot -> dam, digest -> pond): dashed, dst color
+    for (size_t i = 0; i < TR.nodes.size(); i++) {
+        Node& nd = TR.nodes[i];
+        if (nd.info.waste_output < 0) continue;
+        double recent = 0;
+        Node& wout = TR.nodes[nd.info.waste_output];
+        {
+            auto it = std::upper_bound(wout.inflow.begin(), wout.inflow.end(), UI.t,
+                [](double t, const InflowEvent& e) { return t < (double)e.t; });
+            for (auto j = it; j-- > wout.inflow.begin();) {
+                if (j->t <= UI.t - 2 * MS_DAY) break;
+                recent += j->tons;
+            }
+        }
+        float glow = (float)clampd(recent / 200.0, 0.0, 1.0);
+        draw_edge((int)i, nd.info.waste_output, Fade(wout.color, 0.3f + 0.4f * glow), 2.0f + 1.5f * glow, true);
+    }
+
+    // info edges: an input link that is not the source's output (e.g. the
+    // S&OP scrum reading the supplier's tank)
+    for (size_t i = 0; i < TR.nodes.size(); i++) {
+        Node& nd = TR.nodes[i];
+        if (nd.info.input < 0 || nd.info.chem_input >= 0) continue;
+        if (nd.info.input >= (int)TR.nodes.size()) continue;
+        if (TR.nodes[nd.info.input].info.output == (int)i) continue;   // real flow, drawn above
+        if (TR.nodes[nd.info.input].info.waste_output == (int)i) continue; // drawn as waste edge
+        draw_edge(nd.info.input, (int)i, Fade(COL_ACCENT, 0.35f), 1.4f, true);
+    }
+
     if (mine >= 0 && crusher >= 0) draw_road(mine, crusher);
     if (truck >= 0) draw_truck(truck);
 
@@ -1865,6 +1990,13 @@ static void handle_input(float dt) {
     if (IsKeyPressed(KEY_ESCAPE)) exit(0);
 
     float wheel = GetMouseWheelMove();
+
+    // ---- table scroll (only when overflowing two columns) ----------------------
+    if (wheel != 0 && CheckCollisionPointRec(UI.mouse, LY.table) &&
+        (int)TR.nodes.size() > 2 * (int)((LY.table.height - 48) / 17)) {
+        int max_scroll = (int)TR.nodes.size() - 2 * (int)((LY.table.height - 48) / 17);
+        UI.table_scroll = clampd(UI.table_scroll - wheel, 0, max_scroll);
+    }
 
     // ---- inspector scroll -----------------------------------------------------
     if (wheel != 0 && CheckCollisionPointRec(UI.mouse, LY.inspector) && UI.sel >= 0) {
@@ -1920,7 +2052,7 @@ static void handle_input(float dt) {
     bool over_gr = CheckCollisionPointRec(UI.mouse, gr);
     if (over_gr && wheel != 0) {
         Vector2 before = screen_to_world(UI.mouse);
-        UI.zoom_t = clampd(UI.zoom_t * (wheel > 0 ? 1.15 : 1 / 1.15), 0.75, 2.6);
+        UI.zoom_t = clampd(UI.zoom_t * (wheel > 0 ? 1.15 : 1 / 1.15), 0.70, 2.6);
         UI.zoom = UI.zoom_t;
         Vector2 after = screen_to_world(UI.mouse);
         UI.cam_t.x += before.x - after.x; UI.cam_t.y += before.y - after.y;
@@ -2071,6 +2203,12 @@ int main(int argc, char** argv) {
 
     if (dump) {
         printf("--- state at %s (tick %d) ---\n", fmt_time((i64)UI.t).c_str(), FR.k);
+        printf("--- layout: zoom %.3f cam (%.0f, %.0f)\n", UI.zoom, UI.cam.x, UI.cam.y);
+        for (size_t i = 0; i < TR.nodes.size(); i++) {
+            Rectangle rr = node_rect((int)i);
+            printf("  %-18s world (%4.0f,%4.0f) screen (%6.0f,%6.0f) %3.0fx%3.0f\n",
+                   TR.nodes[i].info.name, TR.nodes[i].pos.x, TR.nodes[i].pos.y, rr.x, rr.y, rr.width, rr.height);
+        }
         for (size_t i = 0; i < TR.nodes.size(); i++) {
             NodeState& st = FR.st[i];
             printf("%-16s mass=%10.2f wip=%9.2f out=%10.2f chem=%8.2f belt=%7.2f proc=%d truck=%d next=%.2f d\n",

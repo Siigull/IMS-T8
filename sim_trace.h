@@ -85,7 +85,9 @@ static const char* trace_default_name(E_Node_Type t) {
         case N_TRUCK:             return "Truck";
         case N_CRUSHER:           return "Crusher";
         case N_CONVEYOR:          return "Conveyor";
+        case N_PIPE:              return "Acid pipe";
         case N_FLOTATION:         return "Flotation";
+        case N_DIGEST:            return "Acid digest";
         case N_TAILINGS:          return "Tailings";
         default:                  return "?";
     }
@@ -125,8 +127,10 @@ static b32 trace_open(const char* path) {
         ni.type          = (uint32_t)g_nodes[i].type;
         ni.input         = g_nodes[i].input;
         ni.output        = g_nodes[i].output;
+        ni.waste_output  = g_nodes[i].waste_output;
+        ni.chem_input    = g_nodes[i].chem_input;
         ni.mass_capacity = g_nodes[i].mass_capacity;
-        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR) ? BELT_CELLS : 0;
+        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR || g_nodes[i].type == N_PIPE) ? BELT_CELLS : 0;
         if (trace_names[i][0] == 0) snprintf(trace_names[i], 32, "%s", trace_default_name(g_nodes[i].type));
         snprintf(ni.name, 32, "%.31s", trace_names[i]);
         gzwrite(trace_file, &ni, sizeof(ni));
@@ -198,6 +202,9 @@ static void trace_tick(u64 ticked_mask) {
                 cur.mass[18 + c*6 + N_ELEMS] = (float)n->belt[c].waste;
             }
             cur.mass[54] = (float)n->chem_mass.chem;
+            if (n->type == N_PIPE)
+                for (int c = 0; c < BELT_CELLS; c++)
+                    cur.mass[55 + c] = (float)n->belt_chem[c].chem;
 
             cur.proc_state   = (uint8_t)n->proc_state;
             cur.truck_state  = (uint8_t)n->truck_state;

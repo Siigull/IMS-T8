@@ -574,6 +574,10 @@ static void clear_transactions() {
     g_transaction_count = 0;
 }
 
+// Flow hook for the trace (defined in sim_trace.h, included after transfer()):
+// records exact tons moved per node, so the viewer gets true edge throughput.
+static void trace_note_move(T_Node* dst_node, T_Node* src_node, double amt);
+
 // !! have to be careful !!
 // IF ANY PART OF A TRANSACTION FAILS, THE WHOLE THING FAILS
 //
@@ -617,6 +621,8 @@ static b32 enact_transaction(T_ID id) {
         dst->waste += moved_waste;
         src->waste -= moved_waste;
 
+        trace_note_move(dst_node, t->src, want_amt);
+
     } else if(t->mass_dst || t->mass_src || t->dst || t->amt) {
         debug_assert(false, "Uninitialized enact Move");
     }
@@ -642,6 +648,8 @@ static b32 enact_transaction(T_ID id) {
         double moved = src->chem * from_frac;
         dst->chem += moved;
         src->chem -= moved;
+
+        trace_note_move(dst_node, t->chem_src, want_amt);
 
     } else if(t->chem_mass_dst || t->chem_mass_src || t->chem_dst || t->chem_amt) {
         debug_assert(false, "Uninitialized enact Move (chem)");
@@ -885,6 +893,10 @@ void tick(T_ID id) {
 
             if (grade_state < GRADE_MIN) grade_state = GRADE_MIN;
             if (grade_state > GRADE_MAX) grade_state = GRADE_MAX;
+
+            // Production is material entering the node from the (virtual)
+            // deposit: exact mined tonnage lands in the trace flow counters.
+            trace_note_move(n, NULL, tons);
 
             // Get REO from grade_state and load it into mass.
             double reo = 0;
@@ -1263,6 +1275,7 @@ int main(int argc, char** argv) {
     T_Node* temp_belt2 = init_node(N_CONVEYOR);
     T_Node* temp_digest_out = init_node(N_TAILINGS);
 
+
     // The additive source stays unbuilt/unscheduled for now: its step case
     // exists, but nothing consumes g_additives yet.
     
@@ -1296,6 +1309,9 @@ int main(int argc, char** argv) {
     trace_set_name(pipe->id,               "Acid pipe");
     trace_set_name(digest->id,             "Acid digest");
     trace_set_name(pond->id,               "Residue pond");
+    trace_set_name(belt1->id,              "Concentrate belt");
+    trace_set_name(temp_belt2->id,          "PLS belt");
+    trace_set_name(temp_digest_out->id,     "PLS store");
     trace_open(argc > 1 ? argv[1] : "trace.bin.gz");
 
     i64 next_report = 30 * DAY;
