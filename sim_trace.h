@@ -129,8 +129,18 @@ static b32 trace_open(const char* path) {
         ni.output        = g_nodes[i].output;
         ni.waste_output  = g_nodes[i].waste_output;
         ni.chem_input    = g_nodes[i].chem_input;
-        ni.mass_capacity = g_nodes[i].mass_capacity;
-        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR || g_nodes[i].type == N_PIPE) ? BELT_CELLS : 0;
+        // Capacity moved into the masses — the node-level hint for the viewer
+        // is the store that matters per type: the out-tank for processors
+        // (the one that fills up and blocks), the chem store for chem nodes,
+        // the box for the truck, the pad for the mine, per-cell for belts.
+        {
+            T_Node* tn = &g_nodes[i];
+            ni.mass_capacity = (tn->type == N_CHEM_SRC)     ? tn->chem_mass.max_tons
+                             : (tn->type == N_CONVEYOR || tn->type == N_PIPE) ? tn->belt[0].max_tons
+                             : (tn->type == N_MINER || tn->type == N_TRUCK)   ? tn->mass.max_tons
+                             : tn->out.max_tons;
+        }
+        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR || g_nodes[i].type == N_PIPE) ? MAX_BELT_CELLS : 0;
         if (trace_names[i][0] == 0) snprintf(trace_names[i], 32, "%s", trace_default_name(g_nodes[i].type));
         snprintf(ni.name, 32, "%.31s", trace_names[i]);
         gzwrite(trace_file, &ni, sizeof(ni));
@@ -196,14 +206,14 @@ static void trace_tick(u64 ticked_mask) {
 
         if (!is_additive) {
             T_Node* n = &g_nodes[i];
-            for (int c = 0; c < BELT_CELLS; c++) {
+            for (int c = 0; c < MAX_BELT_CELLS; c++) {
                 for (int e = 0; e < N_ELEMS; e++)
                     cur.mass[18 + c*6 + e] = (float)n->belt[c].elem[e];
                 cur.mass[18 + c*6 + N_ELEMS] = (float)n->belt[c].waste;
             }
             cur.mass[54] = (float)n->chem_mass.chem;
             if (n->type == N_PIPE)
-                for (int c = 0; c < BELT_CELLS; c++)
+                for (int c = 0; c < MAX_BELT_CELLS; c++)
                     cur.mass[55 + c] = (float)n->belt_chem[c].chem;
 
             cur.proc_state   = (uint8_t)n->proc_state;

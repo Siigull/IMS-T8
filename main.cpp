@@ -105,10 +105,7 @@ constexpr i64    TRUCK_DRIVE_TIME = 1 * HOUR; // one way, loaded or empty
 // discharge (downstream full), the belt tops the cell up to cap and holds.
 constexpr i64    BELT_TICK  = 5 * MIN;                         // one iteration
 constexpr double BELT_RATE  = 100.0;                          // t/h
-constexpr int    BELT_CELLS = 6;                              // τ = 30 min
-constexpr double BELT_CELL_CAP  = BELT_RATE * BELT_TICK / (double)HOUR;
-constexpr double BELT_CAPACITY  = BELT_CELL_CAP * BELT_CELLS; // in-flight holdup
-
+constexpr int    MAX_BELT_CELLS = 6;                              // τ = 30 min
 
 // ########################### Crusher #################################
 // Crusher: rate server — consumes its feed stock at capacity, product lands
@@ -206,6 +203,48 @@ constexpr double DIGEST_A_MAX = 1.5;
 constexpr double DIGEST_R_MIN = 0.9;
 constexpr double DIGEST_R_MID = 0.945;
 constexpr double DIGEST_R_MAX = 0.98;
+
+// One cap per physical stock, now that every T_Mass/T_Chem_Mass owns its
+// own max_tons. The whole plant's stock register (t; sinks unbounded):
+//
+//   stock                        cap    anchor
+//   ---------------------------  -----  ------------------------------------------
+//   ROM pad (miner mass)          500   ~2 days of mining; throttle target is 150,
+//                                      hard stop = supplier's full-farm wait
+//   truck box (truck mass)         100   one truckload (= TRUCK_CAPACITY)
+//   crusher feed bin (mass)       150   one truckload + margin while crushing
+//   crusher chamber (wip)         150   the chamber takes the whole feed bin
+//   crusher surge (out)           200   one crushed batch ahead of the belt
+//   flot feed tank (mass)         150   campaign scale (the circuit takes all)
+//   flot circuit (wip)            150   one whole campaign in the roughers
+//   Q_CONC (flot out)             150   ~5 days of concentrate between the
+//                                      concentrator pace and the chemical plant
+//   digest feed storage (mass)     80   2x max kiln charge — surge between
+//                                      the dribbling belt and the batch kiln
+//   digest kiln + leach (wip)     40   one max campaign (= DIGEST_MAX_CAMPAIGN)
+//   Q_PLS (digest out)             30   ~2 days of Zone-3 feed (DIGEST_MAX_PLS)
+//   digest acid day tank           60   ~2 days of burn, refilled by the pipe
+//                                      (bigger and the pipe hoovers the farm
+//                                      and the scrum's deficit term goes blind)
+//   chem tank farm                 400   CHEM_TANK_CAP — weeks of cover
+//   belt/pipe cells (each)           5   one belt tick of transfer granularity
+//   tailings dam, residue pond      ∞   sinks; real dams outlive the horizon
+//
+// Enforced where: moves into a stock clamp to its max_tons (enact +
+// inner_node_mass_move + mass_move_amount); crusher/flot/digest gate their
+// wip->out release on the out cap; the supplier waits out a full farm; the
+// miner skips a batch onto a full pad; the truck treats a box within 1e-6 t
+// of its cap (or of empty) as done (FP creep from partial moves can wedge a
+// state whose only exit is a successful move — see the N_TRUCK case).
+constexpr double ROM_PAD_CAP      = 500.0; // t, ROM pad ≈ 2 days of mining (throttle target 150)
+constexpr double CRUSHER_FEED_CAP = 150.0; // t, fine-ore bin: one truckload + margin
+constexpr double CRUSHER_WIP_CAP  = 150.0; // t, the chamber takes the whole feed bin in one batch
+constexpr double CRUSHER_OUT_CAP  = 200.0; // t, crushed-ore surge ahead of the belt
+constexpr double FLOT_FEED_CAP   = 150.0; // t, conditioner feed: one campaign scale
+constexpr double FLOT_WIP_CAP    = 150.0; // t, the circuit holds a whole campaign
+constexpr double Q_CONC_CAP      = 150.0; // t, concentrate store ≈ 5 days between the
+                                          //     concentrator pace and the chemical plant
+constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ≈ 2 days of burn
 
 
 // Ground simulation params.
@@ -377,24 +416,17 @@ typedef struct T_Node {
 
     T_Chem_Mass chem_mass; // When gets used, it is just burned.
 
-    // Cap of a destination stock on this node, checked against the dst
-    // T_Mass' live content at enactment time. NOTE for N_CONVEYOR: moves
-    // into the belt target individual cells, so for the belt this is the
-    // PER-CELL cap (set to BELT_CELL_CAP in main).
-    double mass_capacity = HUGE_VAL;
-
-
     // N_TRUCK
     E_Truck_State truck_state = TRUCK_LOAD;
 
     // N_CONVEYOR
     E_Conveyor_State conv_state = C_LOADING;
-    T_Mass belt[BELT_CELLS];
-    i64 belt_size = BELT_CELLS;
+    T_Mass belt[MAX_BELT_CELLS];
+    i64 belt_size = MAX_BELT_CELLS;
     i64 belt_head = 1;
     
     // N_PIPE
-    T_Chem_Mass belt_chem[BELT_CELLS];
+    T_Chem_Mass belt_chem[MAX_BELT_CELLS];
 
     // N_TRANSFER
     i64 transfer_length = 0;
@@ -598,7 +630,7 @@ static b32 enact_transaction(T_ID id) {
 
         double from_total = src->tons();
         double to_total = dst->tons();
-        double to_space_left = dst_node->mass_capacity - to_total;
+        double to_space_left = dst->max_tons - to_total;
 
         // Don't do transaction at all
         if (to_space_left <= 0.0) return false;
@@ -635,7 +667,7 @@ static b32 enact_transaction(T_ID id) {
 
         double from_total = src->tons();
         double to_total = dst->tons();
-        double to_space_left = dst_node->mass_capacity - to_total;
+        double to_space_left = dst->max_tons - to_total;
 
         // Don't do transaction at all
         if (to_space_left <= 0.0) return false;
@@ -788,6 +820,7 @@ T_Node* init_node(E_Node_Type type) {
     n->next_tick = -1;
     
     if (type == N_MINER) {
+        n->mass.max_tons = ROM_PAD_CAP;
         n->next_tick = (i64)g_w.exponential(ARRIVAL_MEAN);
     }
 
@@ -801,12 +834,34 @@ T_Node* init_node(E_Node_Type type) {
     }
 
     if (type == N_CONVEYOR || type == N_PIPE) {
-        n->mass_capacity = BELT_CELL_CAP;
+        // TODO(Sigull): Pass this better.
+        constexpr int MAX_CONV_CELL_MASS = 5;
+        
+        for (int i=0; i < n->belt_size; i++) {
+            n->belt[i].max_tons = MAX_CONV_CELL_MASS;
+            n->belt_chem[i].max_tons = MAX_CONV_CELL_MASS;
+        }
     }
 
     // Nodes with state, which can be woken up by getting a transfer.
     if (type == N_CRUSHER || type == N_FLOTATION || type == N_DIGEST) {
         n->proc_state = S_IDLE;
+    }
+
+    if (type == N_TRUCK) {
+        n->mass.max_tons = TRUCK_CAPACITY; // the box is one truckload, enforced
+    }
+
+    if (type == N_CRUSHER) {
+        n->mass.max_tons = CRUSHER_FEED_CAP;
+        n->wip.max_tons  = CRUSHER_WIP_CAP;
+        n->out.max_tons  = CRUSHER_OUT_CAP;
+    }
+
+    if (type == N_FLOTATION) {
+        n->mass.max_tons = FLOT_FEED_CAP;
+        n->wip.max_tons  = FLOT_WIP_CAP;
+        n->out.max_tons  = Q_CONC_CAP;
     }
 
     // The chem SUBSYSTEM constructor: creating the supplier builds its
@@ -817,7 +872,7 @@ T_Node* init_node(E_Node_Type type) {
     // pipe's far end dangles until a digest links itself onto it (see
     // N_DIGEST) — until then the pipe idles.
     if (type == N_CHEM_SRC) {
-        n->mass_capacity = CHEM_TANK_CAP;
+        n->chem_mass.max_tons = CHEM_TANK_CAP;
         n->next_tick = 1 * DAY;
 
         T_Node* scrum = init_node(N_CHEM_MONTHLY_SCRUM);
@@ -829,8 +884,16 @@ T_Node* init_node(E_Node_Type type) {
     }
 
     if (type == N_DIGEST) {
-        n->mass_capacity = DIGEST_MAX_PLS;
-        n->next_tick = 1 * DAY;
+        // Feed storage in front of the kiln = 2x the max charge (surge
+        // between the dribbling belt and the batch kiln); the kiln + leach
+        // train holds one max campaign; the PLS tank is ~2 days of Zone-3
+        // feed; the acid day tank ≈ 2 days of burn, refilled by the pipe.
+        n->mass.max_tons      = DIGEST_MAX_CAMPAIGN * 2;
+        n->wip.max_tons       = DIGEST_MAX_CAMPAIGN;
+        n->out.max_tons       = DIGEST_MAX_PLS;
+        n->chem_mass.max_tons = DIGEST_DAY_TANK;
+
+        // n->next_tick = 1 * DAY;
     }
 
     if (type == N_CHEM_MONTHLY_SCRUM) {
@@ -898,14 +961,20 @@ void tick(T_ID id) {
             // deposit: exact mined tonnage lands in the trace flow counters.
             trace_note_move(n, NULL, tons);
 
-            // Get REO from grade_state and load it into mass.
-            double reo = 0;
-            for (int el = 0; el < N_ELEMS; el++) {
-                double add = tons * grade_state * BASKET[el];
-                n->mass.elem[el] += add;
-                reo += add;
+            // A full pad stops the dig — the throttle already slows the mine
+            // near target, this is the hard stop (same pattern as the chem
+            // supplier's full tank farm). Draws still happen, so the RNG
+            // stream is identical whether or not the batch lands.
+            if (n->mass.tons() + tons <= n->mass.max_tons) {
+                // Get REO from grade_state and load it into mass.
+                double reo = 0;
+                for (int el = 0; el < N_ELEMS; el++) {
+                    double add = tons * grade_state * BASKET[el];
+                    n->mass.elem[el] += add;
+                    reo += add;
+                }
+                n->mass.waste += tons - reo;
             }
-            n->mass.waste += tons - reo;
 
             // Mine throttles against its own stockpile: pad near target runs at
             // nominal pace, a full pad slows the mine, a dry pad speeds it up.
@@ -958,7 +1027,7 @@ void tick(T_ID id) {
             }
 
             double tons = n->chem_cars * CHEM_LOT_TONS;
-            if (n->chem_mass.chem + tons > n->mass_capacity) {
+            if (n->chem_mass.chem + tons > n->chem_mass.max_tons) {
                 // TODO(Sigull): AI handled this like fking shit.
                 n->next_tick = g_w.time + CHEM_DELIVERY_PERIOD;
                 break;
@@ -972,7 +1041,7 @@ void tick(T_ID id) {
         case N_DIGEST:
         {
             if (n->proc_state == S_FINISH) {
-                if (n->out.tons() + reo_tons(&n->wip) <= n->mass_capacity) {
+                if (n->out.tons() + reo_tons(&n->wip) <= n->out.max_tons) {
                     double r = g_w.triangular(DIGEST_R_MIN, DIGEST_R_MID, DIGEST_R_MAX);
 
                     T_Node* pond = get_node(n->waste_output);
@@ -1036,7 +1105,7 @@ void tick(T_ID id) {
         case N_CRUSHER:
         {
             if (n->proc_state == S_FINISH) {
-                if (n->out.tons() + n->wip.tons() < n->mass_capacity) {
+                if (n->out.tons() + n->wip.tons() < n->out.max_tons) {
                     inner_node_mass_move(n, &n->wip, &n->out, HUGE_VAL);
 
                     n->proc_state = S_IDLE;
@@ -1085,6 +1154,14 @@ void tick(T_ID id) {
         {
             // CASE S_FINISH
             if (n->proc_state == S_FINISH) {
+                // DONE_BLOCKED: Q_CONC full — hold the finished campaign
+                // inside; the concentrate belt's pulls poke us when the
+                // store drains (crusher pattern). Sized by the concentrate
+                // share the map actually lands in out — the rest goes to
+                // the dam, so raw wip tons would over-block.
+                double conc_in = reo_tons(&n->wip) * FLOTATION_MID_RECOVERY / CONC_GRADE;
+                if (n->out.tons() + conc_in > n->out.max_tons) break;
+
                 double r = g_w.triangular(FLOTATION_MIN_RECOVERY,
                                     FLOTATION_MID_RECOVERY,
                                     FLOTATION_MAX_RECOVERY);
@@ -1163,7 +1240,21 @@ b32 transfer(T_ID id) {
         //               from the top back into the mind. And I can't meow.
         case N_TRUCK:
         {
+            // The box is a capped stock that partial dumps/reloads can walk
+            // onto its cap (or an ulp past zero) through FP rounding — a
+            // state whose only exit is a successful move would then be
+            // wedged forever. A full truck drives on, an empty one drives
+            // home; a milligram of tolerance is far above the rounding
+            // noise and far below any physical load.
+            constexpr double TRUCK_BOX_EPSILON = 1e-6; // t
+
             if (n->truck_state == TRUCK_HAUL) {
+                if (n->mass.tons() <= TRUCK_BOX_EPSILON) {
+                    n->truck_state = TRUCK_TRAVEL_TO_MINE;
+                    n->next_tick = g_w.time + TRUCK_DRIVE_TIME;
+                    break;
+                }
+
                 T_Transaction* t = make_transaction(T_MOVE | T_STATE | T_TICK);
                 trans_add_move(t, &n->mass, n, &dst->mass, dst, n->mass.tons());
                 trans_add_truck_state(t, &n->truck_state, TRUCK_TRAVEL_TO_MINE);
@@ -1171,6 +1262,12 @@ b32 transfer(T_ID id) {
                 trans_add_tick(t, &n->next_tick, g_w.time + TRUCK_DRIVE_TIME);
 
             } else if(n->truck_state == TRUCK_LOAD) {
+                if (n->mass.tons() >= n->mass.max_tons - TRUCK_BOX_EPSILON) {
+                    n->truck_state = TRUCK_TRAVEL_TO_EXTRACTION;
+                    n->next_tick = g_w.time + TRUCK_DRIVE_TIME;
+                    break;
+                }
+
                 T_Transaction* t = make_transaction(T_MOVE | T_STATE | T_TICK);
                 trans_add_move(t, &src->mass, src, &n->mass, n, TRUCK_CAPACITY);
                 trans_add_truck_state(t, &n->truck_state, TRUCK_TRAVEL_TO_EXTRACTION);
@@ -1192,7 +1289,7 @@ b32 transfer(T_ID id) {
                 // Receiving
                 i64 write_head = (n->belt_head - 1) % n->belt_size;
                 T_Transaction* t2 = make_transaction(T_MOVE);
-                trans_add_move(t2, &src->out, src, &n->belt[write_head], n, BELT_CELL_CAP);
+                trans_add_move(t2, &src->out, src, &n->belt[write_head], n, n->belt[write_head].max_tons);
     
                 // Increment head
                 T_Transaction* t3 = make_transaction(T_HEAD_INCREMENT | T_STATE | T_TICK);
@@ -1216,7 +1313,7 @@ b32 transfer(T_ID id) {
                 // Receiving
                 i64 write_head = (n->belt_head - 1) % n->belt_size;
                 T_Transaction* t2 = make_transaction(T_MOVE_CHEM);
-                trans_add_move_chem(t2, &src->chem_mass, src, &n->belt_chem[write_head], n, BELT_CELL_CAP);
+                trans_add_move_chem(t2, &src->chem_mass, src, &n->belt_chem[write_head], n, n->belt_chem[write_head].max_tons);
 
                 // Increment head
                 T_Transaction* t3 = make_transaction(T_HEAD_INCREMENT | T_STATE | T_TICK);
@@ -1310,8 +1407,8 @@ int main(int argc, char** argv) {
     trace_set_name(digest->id,             "Acid digest");
     trace_set_name(pond->id,               "Residue pond");
     trace_set_name(belt1->id,              "Concentrate belt");
-    trace_set_name(temp_belt2->id,          "PLS belt");
-    trace_set_name(temp_digest_out->id,     "PLS store");
+    trace_set_name(temp_belt2->id,         "PLS belt");
+    trace_set_name(temp_digest_out->id,    "PLS store");
     trace_open(argc > 1 ? argv[1] : "trace.bin.gz");
 
     i64 next_report = 30 * DAY;
@@ -1361,21 +1458,21 @@ int main(int argc, char** argv) {
         // State after everything settled — this is what the viewer sees.
         trace_tick(ticked_mask);
 
-
-        if (g_w.time >= next_report) {
-            next_report += 30 * DAY;
-            std::cout << "day " << g_w.time / DAY
-                      << "  pad "    << miner->mass.tons()
-                      << "  crush "  << crusher->mass.tons() << "/" << crusher->out.tons()
-                      << "  belt "   << [belt]{ double s = 0; for (int i = 0; i < BELT_CELLS; i++) s += belt->belt[i].tons(); return s; }()
-                      << "  flot "   << flot->mass.tons() << "/" << flot->out.tons()
-                      << "  dam "    << dam->mass.tons()
-                      << "  dig "    << digest->wip.tons() << "/" << digest->out.tons()
-                      << "  pond "   << pond->mass.tons()
-                      << "  acid "   << chem->chem_mass.tons() << "t " << chem->chem_cars << "c"
-                      << "  add "    << g_additives.tons()
-                      << "\n";
-        }
+        // // TODO(Sigull): This needs to be done better.
+        // if (g_w.time >= next_report) {
+        //     next_report += 30 * DAY;
+        //     std::cout << "day " << g_w.time / DAY
+        //               << "  pad "    << miner->mass.tons()
+        //               << "  crush "  << crusher->mass.tons() << "/" << crusher->out.tons()
+        //               << "  belt "   << [belt]{ double s = 0; for (int i = 0; i < BELT_CELLS; i++) s += belt->belt[i].tons(); return s; }()
+        //               << "  flot "   << flot->mass.tons() << "/" << flot->out.tons()
+        //               << "  dam "    << dam->mass.tons()
+        //               << "  dig "    << digest->wip.tons() << "/" << digest->out.tons()
+        //               << "  pond "   << pond->mass.tons()
+        //               << "  acid "   << chem->chem_mass.tons() << "t " << chem->chem_cars << "c"
+        //               << "  add "    << g_additives.tons()
+        //               << "\n";
+        // }
     }
 
     trace_close();

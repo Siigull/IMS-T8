@@ -74,21 +74,43 @@ stage 1 — real trains feed mid-cascade, because the *scrub section* is what
 makes purity scale with stage count):
 
 ```
-                          aqueous (liquor) ──────────────────────────────────►
-                ┌───────┐      ┌───────┐      ┌───────┐            ┌───────┐
-  scrub acid →  │ SX 1  │ ───► │ SX 2  │ ───► │  ...  │ ───► F ───► │ SX N  │ → raffinate
-                │       │ ◄─── │       │ ◄─── │       │ ◄───  ...   │       │   (La, Ce)
-                └───────┘ org  └───────┘      └───────┘            └───────┘
-                    │  ▲              scrub = 1..F−1   extract = F..N │  ▲
-      loaded        │  └───────── organic (solvent), counter-current ┘  │
-      organic       ▼               (enters BARE at stage N)             │
-              ──► STRIP ──► product liquor (Nd, Pr, Dy ≥ 99.5 %)         │
-                    │  ▲                                              │
-        off-spec ───┘  └── barren organic slug ──► pump-back ───────────┘
-           │
-           └──► recycle to PLS feed (stage F)
+ ┌─[ SCRUB SECTION · stages 1..F−1 ]──┐  ┌───[ EXTRACTION SECTION · stages F..N ]───┐
+ │   the loaded solvent is polished   │  │  the feed liquor gives up its Nd/Pr/Dy   │
+ │against clean acid — PURITY set here│  │   to fresh solvent — RECOVERY set here   │
+ └────────────────────────────────────┘  └──────────────────────────────────────────┘
 
-  PLS from Zone 2 ──► aqueous feed at stage F (middle of the train)
+   scrub acid                        PLS from Zone 2
+   (clean liquor)          (the whole basket: La Ce Pr Nd Dy)
+        │                                   │
+        ▼                                   ▼
+   ┌────────┐        ┌────────┐        ┌────────┐                          ┌────────┐
+   │  SX 1  │───────►│  SX 2  │─ ⋯ ⋯ ─►│  SX F  │─ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ─►│  SX N  │────► raffinate (La, Ce)
+   │        │◄───────│        │◄ ⋯ ⋯ ──│        │◄─ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ⋯ ─│        │      (→ the unwanted store)
+   └────────┘        └────────┘        └────────┘                          └────────┘
+        │                                                                       ▲
+        │ loaded organic                                                         │ barren organic
+        │ (Pr, Nd, Dy + co-extracted                                             │ (clean solvent — the
+        │  La, Ce — to the strip)                                                │  loop's inventory)
+        ▼                                                                       │
+   ┌──────────────────┐                                                         │
+   │      STRIP       │───►┌──────────────────────┐                             │
+   │ strong acid, D→0 │    │    SOLVENT RETURN    │─────────────────────────────┘
+   └──────────────────┘    └──────────────────────┘
+        │
+        │ product liquor (one batch per stripped slug)
+        ▼
+   ┌────────────────────────┐ off-spec  ┌──────────────────────────────────┐
+   │     PRODUCT ASSAY      │──────────►│ RECYCLE — back into stage F feed │
+   │ purity = (Pr+Nd+Dy)/Σ │            │   (joins the PLS feed buffer)    │
+   └────────────────────────┘           └──────────────────────────────────┘
+        │
+        │ on-spec (purity ≥ target)
+        ▼
+   PRODUCT — Pr+Nd+Dy ≥ 99.5 %  →  Zone 4 (precipitate + calcine the oxides)
+
+ flows:   ─────►  aqueous phase (liquor), stage i → i+1        ◄─────  organic phase (solvent), stage i+1 → i
+ each box is one mixer-settler bank: it mixes the two incoming streams, lets them settle by gravity,
+ and discharges both — every neighbouring pair of stages exchanges BOTH streams, in opposite directions
 ```
 
 * **Scrub section** (stages 1..F−1): the loaded solvent moving toward the
