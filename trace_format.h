@@ -22,10 +22,11 @@ extern "C" {
 #endif
 
 #define TRACE_MAGIC       "IMSTRC01"   // 8 bytes
-#define TRACE_VERSION     3
+#define TRACE_VERSION     4
 
-// Bitmasks are u64 → at most 64 logged nodes (sim asserts on more).
-#define TRACE_MAX_NODES   64
+// v4: masks are two u64 words → up to 128 logged nodes (sim asserts on more).
+// (v3 had a single u64 → 64 nodes; zone 3's tank/mixer split needs more.)
+#define TRACE_MAX_NODES   128
 
 // La, Ce, Pr, Nd, Dy — the basket elements.
 #define TRACE_MAX_ELEMS   5
@@ -90,8 +91,8 @@ typedef struct {
 
 typedef struct {
     int64_t  time;                      // sim ms of this settled tick
-    uint64_t ticked_mask;               // nodes whose tick() body ran at this time
-    uint64_t dirty_mask;                // nodes that carry a delta below
+    uint64_t ticked_mask[2];            // nodes whose tick() body ran at this time
+    uint64_t dirty_mask[2];             // nodes that carry a delta below
     // followed by, for each set bit of dirty_mask in ascending node order:
     //   uint32_t scalar_mask
     //   uint64_t mass_mask

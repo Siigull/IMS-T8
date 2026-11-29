@@ -27,6 +27,7 @@
 #include <cstring>
 #include <cmath>
 #include <vector>
+#include <array>
 #include <string>
 #include <algorithm>
 
@@ -160,7 +161,7 @@ struct Mark { i64 t0, t1; int kind; };
 struct Trace {
     std::vector<Node> nodes;
     std::vector<i64>  ticks;                  // tick times, strictly increasing
-    std::vector<u64>  ticked;                 // ticked_mask per tick
+    std::vector<std::array<u64, 2>> ticked;   // ticked_mask per tick (2 words, v4)
     std::vector<Mark> marks;                  // sorted by t0
     i64 t_end = 0;                            // sim horizon
     char elem_names[TRACE_MAX_ELEMS][8];
@@ -267,11 +268,12 @@ static bool load_trace(const char* path) {
         if (end - p < (ptrdiff_t)sizeof(TraceTickHeader)) { TR.truncated = true; break; }
         TraceTickHeader th; memcpy(&th, p, sizeof th); p += sizeof th;
         i64 time = th.time;
-        u64 ticked = th.ticked_mask, dirty = th.dirty_mask;
+        u64 ticked[2] = { th.ticked_mask[0], th.ticked_mask[1] };
+        u64 dirty[2]  = { th.dirty_mask[0],  th.dirty_mask[1]  };
 
         int tick_idx = (int)TR.ticks.size();
         TR.ticks.push_back(time);
-        TR.ticked.push_back(ticked);
+        TR.ticked.push_back({ticked[0], ticked[1]});
         if (time > TR.t_end) TR.t_end = time;
 
         int b = (int)clampd((double)time / TR.t_end * NB, 0, NB - 1);
@@ -285,7 +287,7 @@ static bool load_trace(const char* path) {
 
         bool tick_bad = false;
         for (uint32_t i = 0; i < h.node_count; i++) {
-            if (!((dirty >> i) & 1)) continue;
+            if (!((dirty[i >> 6] >> (i & 63)) & 1)) continue;
             const uint8_t* dstart = p;
             if (end - p < 12) { tick_bad = true; break; }
             NodeState before = run[i];
@@ -1082,7 +1084,7 @@ static void draw_node(int n) {
     }
 
     // subtle ring when the node ticked at the current tick
-    if (((TR.ticked[UI.k] >> n) & 1))
+    if (((TR.ticked[UI.k][n >> 6] >> (n & 63)) & 1))
         DrawRectangleRoundedLinesEx({ r.x - 3, r.y - 3, r.width + 6, r.height + 6 }, 0.09f, 6, 1.3f, Fade(COL_TEXT, 0.18f));
 }
 

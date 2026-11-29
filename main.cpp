@@ -22,6 +22,7 @@
 #include <iomanip>
 #include <algorithm>
 #include <cstring>
+#include <cstdio>
 
 #define i64 int64_t
 #define u64 uint64_t
@@ -205,6 +206,54 @@ constexpr double DIGEST_R_MIN = 0.9;
 constexpr double DIGEST_R_MID = 0.945;
 constexpr double DIGEST_R_MAX = 0.98;
 
+
+// ############## Solvent extraction cascade (Zone 3). ##############
+// Counter-current mixer-settler train — the first element selectivity in the
+// chain. Full rationale: zone3-solvent-extraction.md (model §3, params §3.7,
+// calibration targets §3.8, ledger §7). Framing: each simulated stage node is
+// calibrated as a BANK of ~5 physical mixer-settlers (32 nodes ≈ 160 contacts —
+// the assignment's "hundreds of stages"). The train is two sections — scrub
+// 1..F-1 (product purity is set here) and extraction F..N (recovery is set
+// here), with the PLS feed entering mid-cascade at stage F. Liquor flows
+// i -> i+1 (out to the raffinate at N); organic slugs flow the other way,
+// from the strip back to stage 1. The solvent is a CLOSED circulating
+// inventory: slugs move whole and only into empty buffers, so their waste
+// tonnage (the solvent weight W_ORG) is conserved around the loop exactly.
+constexpr double SX_D[N_ELEMS] = {1.0, 3.2, 8.6, 9.9, 100.0}; // La Ce Pr Nd Dy — β: Ce/La 3.2, Pr/Ce 2.7, Nd/Pr 1.15, Dy≫Nd [W shape]
+// D-scale — the calibration knob for the effective phase ratio (the ledger's
+// "one constant D vector" stands in for pH/saponification/acidity; its absolute
+// scale sets the extraction factors D·W_org/W_a around 1, which is what makes
+// the scrub wash Ce while keeping Nd on the solvent). Spec §3.8 sanctions tuning
+// E and D-scale; measured against the 99.5 % target at N = 32.
+constexpr double SX_D_SCALE  = 0.2;
+// Murphree approach per node — calibrated to 1.0 (ideal equilibrium stages):
+// with the spec's literal 0.5 the 12 scrub nodes deliver only ~2.6× odds and the
+// 99.5 % target is unreachable at any phase ratio (see the task file analysis).
+constexpr double SX_E          = 1.0;
+constexpr double SX_W_ORG      = 3.0;   // t solvent per slug
+constexpr double SX_A_MAX      = 3.0;   // t aqueous taken per contact (whole buffer up to)
+constexpr double SX_SCRUB_SLUG = 3.0;   // t clean scrub carrier injected at stage 1 per cycle
+constexpr i64    SX_SCRUB_PERIOD = 6 * HOUR; // pump cadence: ~one slug per period ≈ feed volume (scrub liquor flow)
+constexpr double SX_RATE_MIN   = 0.7;   // t REO/h per stage cycle, Tri — the tight
+constexpr double SX_RATE_MID   = 0.9;   //   server after flotation (~70% util at feed)
+constexpr double SX_RATE_MAX   = 1.2;
+constexpr double SX_MIN_CONTACT_H = 1.0; // h floor: mix+settle per bank (binds carrier-only cycles)
+constexpr double SX_A_MIN        = 0.25; // t: minimum real liquor charge for a contact
+constexpr double SX_AQ_CAP     = 3.0 * SX_A_MAX;  // t, liquor-tank buffer: decouples the
+                                   // stages (the old design's out-bank slack, now in the tank)
+constexpr double SX_OUT_CAP    = 9.0;   // t, decanted liquor banked while a neighbor blocks
+                                        //      (the decant gate — advisory capacity, never clamps)
+constexpr double SX_STRIP_H_MIN = 1.5;  // strip batch, Tri — one more contact, h per slug
+constexpr double SX_STRIP_H_MID = 2.0;
+constexpr double SX_STRIP_H_MAX = 3.0;
+constexpr i64    SX_FERRY_LOADED_TAU  = (i64)(1.0 * HOUR);  // loaded org: stage 1 -> strip
+constexpr i64    SX_FERRY_BARREN_TAU  = (i64)(1.5 * HOUR); // barren slug: strip -> stage N
+constexpr i64    SX_FERRY_RECYCLE_TAU = (i64)(2.0 * HOUR); // off-spec liquor: strip -> stage F
+constexpr double SX_RECYCLE_MIN_LOAD = 0.25; // t: the recycle ferry departs at this load
+constexpr double SX_RECYCLE_FERRY_CAP = 2.0; // t liquor aboard the recycle ferry
+constexpr double SX_TTR_SIGMA = 0.5;    // lognormal sigma of stage repair time
+constexpr double SX_EPS = 1e-6;        // t: blob occupancy epsilon (FP-dust guard)
+
 // One cap per physical stock, now that every T_Mass/T_Chem_Mass owns its
 // own max_tons. The whole plant's stock register (t; sinks unbounded):
 //
@@ -283,7 +332,7 @@ static double erfinv(double y) {
 
 class C_World {
     public:
-        const i64 END = 5 * 365 * DAY; // assignment experiment: several years
+        i64 END = 5 * 365 * DAY; // assignment experiment: several years (flag --end)
 
         i64 time = -1;
 
@@ -376,6 +425,11 @@ enum E_Node_Type : u64 {
     N_DIGEST,
     N_TAILINGS,     // passive sink: the dam (never scheduled)
 
+    N_SX_STAGE,     // one mixer-settler bank of the solvent-extraction train
+    N_SX_STRIP,     // batch server: empties loaded organic into product liquor
+    N_SX_FERRY,     // timer+move pipe with τ > 0 (loaded/barren organic, off-spec recycle)
+    N_SX_PUMP,      // scrub-acid source: the train's only liquor input, on a fixed cadence
+
     N_COUNT,
 };
 
@@ -383,6 +437,7 @@ enum E_Processor_State : u64 {
     S_NULL = 0, // For nodes which don't use state.
     S_IDLE,
     S_FINISH,
+    S_DOWN,     // SX stage failed/killed: blobs held, nothing passes (state, not rewiring)
 };
 
 enum E_Conveyor_State : u64 {
@@ -398,6 +453,21 @@ enum E_Truck_State : u64 {
     TRUCK_TRAVEL_TO_EXTRACTION,  
 };
 
+// Ferries are timer+move pipes with τ > 0 (spec §3.1): loaded organic (SX 1 ->
+// strip), barren organic (strip -> SX N), off-spec recycle (strip -> stage F).
+enum E_Ferry_State : u64 {
+    FERRY_AT_SRC,   // at the source, waiting for cargo
+    FERRY_TO_DST,   // loaded, in transit (arrival at next_tick)
+    FERRY_AT_DST,   // at the sink, dumping (retries while the sink is full)
+    FERRY_TO_SRC,   // empty, returning
+};
+
+enum E_Ferry_Kind : u64 {
+    FERRY_LOADED,   // pulls stage 1's org_out, dumps into the strip's loaded buffer
+    FERRY_BARREN,  // pulls the strip's barren out, dumps into stage N's org_in
+    FERRY_RECYCLE, // off-spec liquor pushed by the strip, dumps into stage F's aq_in
+};
+
 // TODO(Sigull): Need better node docs, like I did in IFJ project for AST.
 
 // TODO(Sigull): Thinking about having an ordered queue for ticks. Not just next tick.
@@ -409,13 +479,22 @@ typedef struct T_Node {
     T_ID input = -1;
     T_ID output = -1;
     T_ID waste_output = -1; // Used for example in in N_FLOTATION to connect dam.
-
+    
+    // FOR SX
+    T_ID input_sponge = -1;
+    // Zone-3 mixer links — wired once at startup; the tick never does id
+    // arithmetic to find its neighbors.
+    T_ID input_liquor  = -1;   // our liquor tank L(i)
+    T_ID output_liquor = -1;   // settled liquor destination: L(i+1), or the raffinate store
+    T_ID output_sponge = -1;   // settled sponge destination: O(i-1); stage 1 -> own tank
+    
     i64 next_tick = -1; // next scheduled event; -1 = idle
 
     // Owned stock: feed-side holdup, material in processing, product side.
     T_Mass mass;
     T_Mass wip;
     T_Mass out;
+    T_Mass org;      // the strip's barren-slug bank (mixers hold their sponge in `mass`)
 
     T_Chem_Mass chem_mass; // When gets used, it is just burned.
 
@@ -447,6 +526,21 @@ typedef struct T_Node {
 
     // N_DIGEST
     T_ID chem_input = -1; // digest has chem and ore input.
+
+    // N_SX_FERRY
+    E_Ferry_State ferry_state = FERRY_AT_SRC;
+    E_Ferry_Kind  ferry_kind  = FERRY_LOADED;
+
+    // Passive stores (the zone-3 liquor/sponge tanks): the mixer that consumes
+    // what arrives here. Deliveries wake it (see enact_transaction).
+    T_ID consumer = -1;
+
+    // N_SX_STAGE / N_SX_STRIP
+    b32 sx_reequil     = false;  // stage: first cycle after repair runs at E/2
+    b32 sx_transit     = false;  // stage: liquor transiting without solvent — no exchange
+    b32 sx_settled     = false;  // stage: contact done, settled material waiting to drain
+    b32 recycle_batch  = false;  // strip: current batch failed the purity gate
+    E_Processor_State sx_prev_state = S_NULL; // state to resume after a kill DOWN
 
 } T_Node;
 
@@ -489,6 +583,9 @@ typedef struct T_Transaction {
     E_Truck_State* truck_state;
     E_Truck_State new_truck_state;
 
+    E_Ferry_State* ferry_state;
+    E_Ferry_State new_ferry_state;
+
     // T_TICK
     i64* tick_var;
     i64 timestamp;
@@ -498,7 +595,7 @@ typedef struct T_Transaction {
 
 C_World g_w;
 
-constexpr int MAX_NODE_COUNT = 100;
+constexpr int MAX_NODE_COUNT = 1000;
 T_Node g_nodes[MAX_NODE_COUNT];
 int g_node_count = 0;
 
@@ -506,12 +603,49 @@ int g_node_count = 0;
 T_ID g_transfer_nodes[MAX_NODE_COUNT];
 int g_transfer_node_count = 0;
 
-constexpr int MAX_TRANSACTIONS = 100;
+constexpr int MAX_TRANSACTIONS = 1000;
 T_Transaction g_transactions[MAX_TRANSACTIONS];
 i64 g_transaction_count = 0;
 
 // Imported additive stock — its own blob, outside the ore chain (see params).
 T_Mass g_additives;
+
+// #### Zone-3 layout + runtime experiment knobs (spec §5): compile-time
+// structure, runtime values. Stage ids are contiguous in train order —
+// neighbors are id±1, node id order = sweep order = draw order (§3.6).
+T_ID g_sx_first = -1;             // L(0): stage 1's liquor tank (stages stride by 3)
+T_ID g_sx_strip = -1;
+T_ID g_sx_ferry_loaded  = -1;     // stage 1 org_out -> strip
+T_ID g_sx_ferry_barren  = -1;     // strip barren out -> stage N org_in
+T_ID g_sx_ferry_recycle = -1;     // strip off-spec liquor -> stage F aq_in
+T_ID g_sx_raffinate = -1;         // the unwanted store (La/Ce oxides, E4)
+T_ID g_sx_product   = -1;         // the didymium store (Pr+Nd+Dy)
+T_ID g_digest_id    = -1;         // for the experiment CSV's daily PLS snapshot
+
+i64    g_sx_n             = 32;    // stage nodes N (~160 physical contacts)
+i64    g_sx_feed          = 13;   // feed stage F, 1-based: scrub 1..F-1, extract F..N
+double g_sx_purity_target = 0.995; // (Pr+Nd+Dy)/Σ REO, the didymium spec
+i64    g_sx_kill_stage    = -1;   // 1-based stage number, -1 = off (E2)
+double g_sx_kill_at_d     = 0.0;  // days
+double g_sx_repair_at_d   = -1.0; // days, -1 = never
+double g_sx_tbf_d         = 45.0; // mean time between stage failures, days
+double g_sx_ttr_h         = 24.0; // median stage repair, hours
+b32    g_sx_recycle_on    = true; // route off-spec product back into stage F
+
+i64 g_sx_kill_at_ms   = 0;
+i64 g_sx_repair_at_ms = -1;
+b32 g_sx_kill_fired    = false;
+
+i64 g_seed     = SEED;           // runtime --seed (re-seeded in main, no draws before)
+i64 g_end_days = 5 * 365;
+
+double g_reo_mined   = 0;   // global books: everything the mine ever dug + imports
+double g_sx_recycled = 0;  // cumulative off-spec tons sent back to stage F
+
+// Optional experiment log (spec §5): per-strip-batch records + daily snapshots
+// ("B" = batch, "D" = day) — the raw series behind E1/E3/E5.
+FILE* g_csv      = NULL;
+i64   g_csv_day = -1;
 
 T_Transaction* make_transaction(u64 type) {
     assert(g_transaction_count < MAX_TRANSACTIONS, "Increase transaction capacity.");
@@ -597,6 +731,13 @@ void trans_add_conveyor_state(T_Transaction* t, E_Conveyor_State* state_var, E_C
     t->new_conv_state = new_state;
 }
 
+void trans_add_ferry_state(T_Transaction* t, E_Ferry_State* state_var, E_Ferry_State new_state) {
+    debug_assert(t->type & T_STATE, "State 1");
+
+    t->ferry_state = state_var;
+    t->new_ferry_state = new_state;
+}
+
 
 void trans_add_tick(T_Transaction* t, i64* tick_var, i64 timestamp) {
     debug_assert(timestamp > g_w.time, "Tick 1");
@@ -620,6 +761,14 @@ static void trace_note_move(T_Node* dst_node, T_Node* src_node, double amt);
 // Both can fail.
 //
 // return true only at the end
+// Transfer nodes schedule themselves through their moving state (truck /
+// conveyor / pipe ticks, ferry T_TICKs) — the wake hack must not touch them.
+static b32 is_transfer_node(E_Node_Type t) {
+    return t == N_TRUCK || t == N_CONVEYOR || t == N_PIPE || t == N_SX_FERRY;
+}
+
+static T_Node* get_node(T_ID id); // defined below; the wake hack wakes consumers
+
 static b32 enact_transaction(T_ID id) {
     T_Transaction* t = get_transaction(id);
     if (t == NULL) return false; // Already successfully processed before.
@@ -718,20 +867,23 @@ static b32 enact_transaction(T_ID id) {
 
     // CHANGE (TRUCK | CONV) = TRANSFERs STATE
     if(t->type & T_STATE) {
-        assert(t->truck_state == NULL || t->conv_state == NULL, 
-            "Can't change state on truck and conv in the same transaction.");
-
+        assert(((bool)(t->truck_state)+(bool)t->conv_state+(bool)t->ferry_state) == 1, 
+            "Only one change state per transaction.");
+        
         if (t->truck_state != NULL) {
             *t->truck_state = t->new_truck_state;
         
         } else if (t->conv_state != NULL) {
             *t->conv_state = t->new_conv_state;
 
+        } else if (t->ferry_state != NULL) {
+            *t->ferry_state = t->new_ferry_state;
+
         } else {
             assert(false, "State change improperly init.");
         }
 
-    } else if(t->truck_state || t->new_truck_state) {
+    } else if(t->truck_state || t->new_truck_state || t->ferry_state || t->new_ferry_state) {
         debug_assert(false, "Uninitialized enact State");
     }
 
@@ -745,29 +897,25 @@ static b32 enact_transaction(T_ID id) {
     }
 
 
-    // WAKE UP SRC AND DST OF MOVE IF THEY ARE ASLEEP.
-    // Kind of a hack. Wake up floation tank when move and tank is idle.
-    // Reference comment in N_FLOATION in tick().
+    // WAKE THE ENDPOINTS OF A MOVE IF THEY ARE ASLEEP.
+    // Fires only for the src/dst of the move itself, and only when the node has
+    // no pending event (next_tick <= now) — a running timer is never touched.
+    // Transfer nodes are excluded: their moving state schedules them (truck /
+    // conveyor / pipe ticks, ferry T_TICKs). A delivery into a store also wakes
+    // the store's consumer — mail in the inbox wakes the reader.
     if (t->type & T_MOVE || t->type & T_MOVE_CHEM) {
         T_Node* dst = t->type & T_MOVE ? t->dst : t->chem_dst;
         T_Node* src = t->type & T_MOVE ? t->src : t->chem_src;
-        
-        // DST
-        // proc_state only on nodes, which can be woken up.
-        bool proc_state_idle = dst->proc_state == S_IDLE;
-        bool is_tick_in_past = dst->next_tick < g_w.time;
-        bool not_transfer = dst->type != N_TRUCK && dst->type != N_CONVEYOR && dst->type != N_PIPE;
 
-        if (proc_state_idle && is_tick_in_past && not_transfer) {
+        if (dst->next_tick <= g_w.time && !is_transfer_node(dst->type))
             dst->next_tick = g_w.time + 5 * MIN;
-        }
-
-        // SRC
-        is_tick_in_past = src->next_tick < g_w.time;
-        not_transfer = src->type != N_TRUCK && src->type != N_CONVEYOR && src->type != N_PIPE;
-
-        if (is_tick_in_past && not_transfer) {
+        if (src->next_tick <= g_w.time && !is_transfer_node(src->type))
             src->next_tick = g_w.time + 5 * MIN;
+
+        if (dst->consumer >= 0) {
+            T_Node* c = get_node(dst->consumer);
+            if (c->next_tick <= g_w.time && !is_transfer_node(c->type))
+                c->next_tick = g_w.time + 5 * MIN;
         }
     }
 
@@ -832,7 +980,7 @@ T_Node* init_node(E_Node_Type type) {
     }
 
     // Transfer nodes
-    if (type == N_CONVEYOR || type == N_TRUCK || type == N_PIPE) {
+    if (type == N_CONVEYOR || type == N_TRUCK || type == N_PIPE || type == N_SX_FERRY) {
         g_transfer_nodes[g_transfer_node_count++] = n->id;
     }
 
@@ -903,6 +1051,38 @@ T_Node* init_node(E_Node_Type type) {
         n->next_tick = 1 * DAY;
     }
 
+    // Zone 3 — the solvent-extraction train (zone3-solvent-extraction.md §3.2,
+    // v2 layout: each stage is THREE nodes — liquor tank, sponge tank, mixer).
+    // The mixer is the only processor, and a pass-through: it pulls the liquor
+    // charge (wip) and the sponge slug (mass) from its two tanks, mixes/settles,
+    // then pushes the settled results straight to the next stores — liquor to
+    // L(i+1), sponge to O(i-1). No internal banks: the tanks are the buffers.
+    // The belt cells stay conveyor-only; `org` is the strip's barren bank.
+    if (type == N_SX_STAGE) {
+        n->proc_state    = S_IDLE;      // a starved mixer sleeps; deliveries wake it
+        n->mass.max_tons = HUGE_VAL;    // the sponge: in contact, then settled
+        n->wip.max_tons  = HUGE_VAL;    // the liquor: in contact, then settled
+        n->next_tick = 1 * HOUR;
+    }
+
+    if (type == N_SX_STRIP) {
+        n->proc_state   = S_IDLE;
+        n->mass.max_tons = HUGE_VAL;
+        n->wip.max_tons  = HUGE_VAL;
+        n->out.max_tons  = HUGE_VAL; // product liquor, drained per batch
+        n->org.max_tons  = HUGE_VAL; // barren-slug bank (≤2, pipelined batches)
+    }
+
+    if (type == N_SX_FERRY) {
+        n->ferry_state = FERRY_AT_SRC;
+        n->mass.max_tons = HUGE_VAL; // carries one whole slug (recycle ferry: liquor, cap set at wiring)
+    }
+
+    if (type == N_SX_PUMP) {
+        n->mass.max_tons = SX_SCRUB_SLUG; // holds at most one carrier slug
+        n->next_tick = 1 * HOUR;
+    }
+
     return n;
 }
 
@@ -932,6 +1112,73 @@ static void inner_node_mass_move(T_Node* n, T_Mass* src, T_Mass* dst, double max
 static double reo_tons(const T_Mass* m) {
     double t = 0;
     for (int el = 0; el < N_ELEMS; el++) t += m->elem[el];
+    return t;
+}
+
+// One solvent-extraction contact (spec §3.3 — the only place selectivity
+// happens): the aqueous blob `a` (REO + carrier waste) meets the organic slug
+// `o` (REO + W_ORG solvent waste). Per element e:
+//     phi[e]  = D[e]·W_org / (W_a + D[e]·W_org)   equilibrium organic share
+//     o_star  = (a[e] + o[e]) · phi[e]
+//     o_out   = o[e] + E·(o_star − o[e])          Murphree approach, factor E
+//     a_out   = a[e] + o[e] − o_out              conservation exact
+// The same equation does extraction (feed liquor loading fresh solvent) and
+// scrubbing (loaded solvent meeting clean carrier — it UNloads into the liquor
+// when o_star < o_in). Mass-conserving to the ton per element, always.
+static void sx_exchange(T_Mass* a, T_Mass* o, double E_eff) {
+    double W_a  = a->tons(); // aq phase weight (REO + carrier)
+    double W_or = o->waste;  // solvent weight riding the slug (constant around the loop)
+
+    for (int e = 0; e < N_ELEMS; e++) {
+        double D = SX_D[e] * SX_D_SCALE;
+        double phi    = (D * W_or) / (W_a + D * W_or);
+        double o_star = (a->elem[e] + o->elem[e]) * phi;
+        double o_out  = o->elem[e] + E_eff * (o_star - o->elem[e]);
+
+        double tot = a->elem[e] + o->elem[e];
+        if (o_out < 0.0) o_out = 0.0; // FP safety
+        if (o_out > tot) o_out = tot;
+        o->elem[e] = o_out;
+        a->elem[e] = tot - o_out;
+    }
+}
+
+// Enter the DOWN state (random failure or the kill hook): the stage holds its
+// blobs — the contact freezes mid-run, "stages hold liquor" (engine-design.md).
+// The dead flag is state, not topology: nothing is rewired or bypassed.
+static void sx_enter_down(T_Node* n) {
+    n->sx_prev_state = n->proc_state;
+    n->proc_state    = S_DOWN;
+}
+
+// Experiment hook (spec §3.5 / §5-E2): kill one stage mid-train at a set time.
+// Checked from the main loop every event, so a sleeping stage still dies on
+// time. A killed stage behaves exactly like a failed one; it repairs at
+// REPAIR_AT (default: never).
+static T_Node* get_node(i64 id); // declared below; the kill hook runs early
+
+static void sx_apply_kill() {
+    if (g_sx_kill_stage <= 0 || g_sx_kill_fired) return;
+    if (g_w.time < g_sx_kill_at_ms) return;
+    g_sx_kill_fired = true;
+
+    T_Node* s = get_node(g_sx_first + 3 * (g_sx_kill_stage - 1) + 2); // the stage's mixer
+    if (s->proc_state == S_DOWN) return; // already down: keep its own repair clock
+
+    sx_enter_down(s);
+    s->next_tick = (g_sx_repair_at_ms > 0) ? g_sx_repair_at_ms : g_w.END + 1;
+}
+
+// Global REO books: everything ever created (mined + imported additives) must
+// still sit in some blob — stocks, WIP, belt/pipe cells, sinks. Exact by
+// construction of every mass map in the chain; checked by log_report.
+static double all_reo_tons() {
+    double t = reo_tons(&g_additives);
+    for (int i = 0; i < g_node_count; i++) {
+        T_Node* n = &g_nodes[i];
+        t += reo_tons(&n->mass) + reo_tons(&n->wip) + reo_tons(&n->out) + reo_tons(&n->org);
+        for (int c = 0; c < MAX_BELT_CELLS; c++) t += reo_tons(&n->belt[c]);
+    }
     return t;
 }
 
@@ -977,6 +1224,7 @@ void tick(T_ID id) {
                     reo += add;
                 }
                 n->mass.waste += tons - reo;
+                g_reo_mined += reo; // global books (checked in log_report)
             }
 
             // Mine throttles against its own stockpile: pad near target runs at
@@ -1087,6 +1335,7 @@ void tick(T_ID id) {
         case N_ADDITIVE_SRC:
         {
             g_additives.elem[ADDITIVE_ELEM] += ADDITIVE_LOT_TONS;
+            g_reo_mined += ADDITIVE_LOT_TONS; // imported REO enters the books here
             n->next_tick = g_w.time + g_w.exponential(ADDITIVE_ARRIVAL_MEAN);
         } break;
 
@@ -1212,6 +1461,245 @@ void tick(T_ID id) {
         } break;
 
 
+        case N_TAILINGS:
+        {
+            // Passive store: holds mass, acts never. Woken on deliveries (wake
+            // hack); doing nothing here lets the tick self-expire — the scheduler
+            // ignores ticks in the past — until the next delivery re-wakes us.
+        } break;
+
+        case N_SX_STAGE:
+        {
+            // Repair, re-equilibration penalty
+            if (n->proc_state == S_DOWN) {
+                n->sx_reequil = true;
+                if (n->sx_prev_state == S_FINISH) {
+                    // The interrupted contact is re-worked from scratch.
+                    double rate = g_w.triangular(SX_RATE_MIN, SX_RATE_MID, SX_RATE_MAX);
+                    i64 dur = (i64)std::llround(std::max(reo_tons(&n->wip) / rate, SX_MIN_CONTACT_H) * HOUR);
+                    n->proc_state = S_FINISH;
+                    n->next_tick  = g_w.time + dur;
+                } else {
+                    n->proc_state = S_IDLE;
+                    n->next_tick  = g_w.time + 5 * MIN;
+                }
+                break;
+            }
+
+            // Output drains — settled material only. The in-contact charge is
+            // protected: nothing leaves the mixer before sx_settled.
+            // Liquor: clamped partials into the next liquor tank (the LAST
+            // mixer's link is the raffinate store).
+            if (n->wip.tons() > SX_EPS && n->sx_settled) {
+                T_Node* dst = get_node(n->output_liquor);
+                T_Transaction* t = make_transaction(T_MOVE);
+                trans_add_move(t, &n->wip, n, &dst->mass, dst, n->wip.tons());
+            }
+
+            // Sponge: the settled slug, WHOLE, blended into the sponge tank —
+            // never blocked: the tank is a multi-slug buffer and the consumer
+            // pulls one slug's share of the blend (fraction pull, ferry-style).
+            if (n->mass.tons() > SX_EPS && n->sx_settled) {
+                T_Node* dst = get_node(n->output_sponge);
+                T_Transaction* t = make_transaction(T_MOVE);
+                trans_add_move(t, &n->mass, n, &dst->mass, dst, n->mass.tons());
+            }
+
+            // Finished settling
+            if (n->proc_state == S_FINISH) {
+                // The contact finished at this tick: run the exchange ONCE — the
+                // settled results then wait right here until both destinations
+                // take them (the tanks are the buffers; the mixer holds nothing
+                // back). Transit liquor skips the map — there was no contact.
+                if (!n->sx_settled) {
+                    if (!n->sx_transit) {
+                        double E_eff = n->sx_reequil ? 0.5 * SX_E : SX_E;
+                        n->sx_reequil = false;
+                        sx_exchange(&n->wip, &n->mass, E_eff);
+                    }
+                    n->sx_settled = true;
+                }
+
+                // Overflow relief: while this mixer holds a settled batch it
+                // cannot ship, a FULL liquor tank bypasses forward tank-to-tank —
+                // the liquor chain keeps its drain path even when blocked.
+                if (n->sx_settled) {
+                    T_Node* lt = get_node(n->input_liquor);
+                    if (lt->mass.tons() >= lt->mass.max_tons - SX_EPS) {
+                        T_Node* fwd = get_node(n->output_liquor);
+                        T_Transaction* t = make_transaction(T_MOVE);
+                        trans_add_move(t, &lt->mass, lt, &fwd->mass, fwd, SX_A_MAX);
+                    }
+                }
+
+                // Both settled streams gone → back to idle; otherwise keep polling.
+                if (n->wip.tons() <= SX_EPS && n->mass.tons() <= SX_EPS) {
+                    n->sx_settled = false;
+                    n->sx_transit = false;
+                    n->proc_state = S_IDLE;
+                }
+                n->next_tick = g_w.time + 5 * MIN;
+                break;
+            } else if (n->proc_state == S_IDLE) {
+                // Start a cycle when both inputs are present; while they are not,
+                // the surge relief below keeps a full liquor tank moving and
+                // everything else sleeps until a delivery wakes us.
+                T_Node* lt = get_node(n->input_liquor);  // our liquor tank
+                T_Node* st = get_node(n->input_sponge); // our sponge tank
+                b32 have_aq   = lt->mass.tons() >= SX_A_MIN;
+                b32 have_slug = st->mass.waste >= SX_W_ORG - SX_EPS;
+
+                if (have_aq && have_slug) {
+                    // A real contact — the phases stay in separate stocks: wip
+                    // holds the liquor, mass the sponge; the map never sees them
+                    // blended. The aq charge: up to A_MAX tons of liquor pulled
+                    // from our tank — one pulse per contact, never a merged
+                    // double-charge (that would halve the contact rate and
+                    // dilute the exchange's phase ratio). Carrier tons ride
+                    // along with the REO.
+                    double m_t = lt->mass.tons();
+                    double take = std::min(m_t, SX_A_MAX);
+                    T_Transaction* t = make_transaction(T_MOVE);
+                    trans_add_move(t, &lt->mass, lt, &n->wip, n, take);
+                    double take_reo = take * (reo_tons(&lt->mass) / m_t); // proportional slice
+
+                    {   // pull ONE slug's share of our sponge tank (the tank may
+                        // hold several — a proportional slice is exactly one slug)
+                        T_Transaction* t2 = make_transaction(T_MOVE);
+                        trans_add_move(t2, &st->mass, st, &n->mass, n,
+                                       st->mass.tons() * (SX_W_ORG / st->mass.waste));
+                    }
+                    n->sx_settled = false;
+
+                    double rate = g_w.triangular(SX_RATE_MIN, SX_RATE_MID, SX_RATE_MAX);
+                    i64 dur = (i64)std::llround(std::max(take_reo / rate, SX_MIN_CONTACT_H) * HOUR);
+
+                    n->proc_state = S_FINISH;
+                    n->next_tick  = g_w.time + dur;
+
+                    // Failures strike while running (§3.5): memoryless hazard
+                    // integrated over exactly this cycle — draw Exp(TBF), compare
+                    // to the duration. The staged contact freezes (mixers hold liquor).
+                    double tbf = g_w.exponential(g_sx_tbf_d * DAY);
+                    if (tbf < (double)dur) {
+                        double ttr = g_sx_ttr_h * HOUR
+                                   * std::exp(SX_TTR_SIGMA * g_w.normal_distribution(0.0, 1.0));
+                        sx_enter_down(n);
+                        n->next_tick = g_w.time + (i64)ttr;
+                    }
+
+                } else if (lt->mass.tons() >= lt->mass.max_tons - SX_EPS) {
+                    // Surge relief: no sponge here right now AND our liquor tank is
+                    // full — the liquor spills forward with a residence delay, no
+                    // exchange (nothing to exchange with). Waiting for the sponge
+                    // when there is tank room is the point: the liquor stream must
+                    // not outrun the sponge loop, or un-contacted feed bypasses
+                    // the train into the raffinate. The full-tank relief keeps the
+                    // counter-current streams from wedging head-to-tail and
+                    // throttles the front end through the PLS belt.
+                    T_Transaction* t = make_transaction(T_MOVE);
+                    trans_add_move(t, &lt->mass, lt, &n->wip, n, SX_A_MAX);
+
+                    n->sx_transit = true;
+                    n->proc_state = S_FINISH;
+                    n->next_tick  = g_w.time + (i64)std::llround(SX_MIN_CONTACT_H * HOUR);
+                }
+                // else: sleep — deliveries into our tanks wake us (consumer wake
+                // in enact_transaction)
+            }
+        } break;
+
+        // Final output from solvent extraction.
+        case N_SX_STRIP:
+        {
+            // Product push (state-independent, retry at every tick): on-spec liquor
+            // to the didymium store, off-spec back into the train's feed buffer.
+            if (n->out.tons() > SX_EPS) {
+                T_Node* dst = n->recycle_batch ? get_node(g_sx_ferry_recycle)
+                                              : get_node(g_sx_product);
+                T_Transaction* t = make_transaction(T_MOVE);
+                trans_add_move(t, &n->out, n, &dst->mass, dst, n->out.tons());
+            }
+
+            if (n->proc_state == S_FINISH) {
+                // Batch timer fired. DONE_BLOCKED while TWO barren slugs already
+                // wait for the barren ferry (b0 buffers two — the strip batches
+                // pipelined with ferry2's shuttles; serializing them is what caps
+                // the whole solvent loop's flux).
+                if (n->org.waste > SX_W_ORG + SX_EPS) {
+                    n->next_tick = g_w.time + 5 * MIN;
+                    break;
+                }
+
+                // The strip is one more contact with D ≈ 0 (strong acid): every
+                // ton the slug carried reports to the product liquor, the barren
+                // slug leaves clean and returns to stage N. Purity gate on the
+                // BATCH (§3.4): (Pr+Nd+Dy)/Σ REO — Dy counts as product (magnets).
+                double sum    = reo_tons(&n->wip);
+                double wanted = n->wip.elem[2] + n->wip.elem[3] + n->wip.elem[4];
+                n->recycle_batch = g_sx_recycle_on && (sum > SX_EPS)
+                                 && (wanted < g_sx_purity_target * sum);
+                if (n->recycle_batch) g_sx_recycled += sum;
+
+                for (int e = 0; e < N_ELEMS; e++) {
+                    n->out.elem[e] += n->wip.elem[e];
+                    n->wip.elem[e] = 0;
+                }
+                n->org.waste += n->wip.waste; // barren slug joins any waiting one
+                n->wip.waste = 0;
+
+                if (g_csv) { // per-batch record: the raw series for E1/E3/E5
+                    double p = (sum > SX_EPS) ? wanted / sum : 1.0;
+                    fprintf(g_csv, "B,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%d\n",
+                            (double)g_w.time / DAY, sum, p,
+                            n->out.elem[0], n->out.elem[1], n->out.elem[2],
+                            n->out.elem[3], n->out.elem[4], n->recycle_batch ? 1 : 0);
+                }
+
+                n->proc_state = S_IDLE;
+                n->next_tick = g_w.time + 5 * MIN;
+
+            } else if (n->proc_state == S_IDLE) {
+                if (n->mass.waste < SX_W_ORG - SX_EPS) {
+                    // no whole slug buffered: push leftovers if any, else sleep
+                    // (the loaded ferry's dump re-arms us)
+                    if (n->out.tons() > SX_EPS) n->next_tick = g_w.time + 5 * MIN;
+                    break;
+                }
+
+                // Take exactly one slug's share of the (up to two-slug) buffer:
+                // slugs are whole, so a W_ORG/waste fraction is one slug's blend.
+                double take = n->mass.tons() * (SX_W_ORG / n->mass.waste);
+                inner_node_mass_move(n, &n->mass, &n->wip, take);
+
+                double hours = g_w.triangular(SX_STRIP_H_MIN, SX_STRIP_H_MID, SX_STRIP_H_MAX);
+                n->proc_state = S_FINISH;
+                n->next_tick = g_w.time + (i64)std::llround(hours * HOUR);
+            }
+        } break;
+
+        case N_SX_FERRY:
+        {
+            if      (n->ferry_state == FERRY_TO_DST) n->ferry_state = FERRY_AT_DST;
+            else if (n->ferry_state == FERRY_TO_SRC) n->ferry_state = FERRY_AT_SRC;
+        } break;
+
+        case N_SX_PUMP:
+        {
+            // The scrub-acid pump — the train's only liquor source and its pace-
+            // setter: one clean carrier slug (3 t) per period into stage 1's
+            // liquor tank (wired to hold exactly one slug — a pulse passes
+            // through intact and never accumulates). If the tank still holds
+            // the previous pulse, the pump keeps this one and retries next
+            // period. An ordinary source: stage 1's mixer treats it like any
+            // tank, so no mixer carries pump logic.
+            if (n->mass.tons() <= SX_EPS) n->mass.waste += SX_SCRUB_SLUG;
+            T_Node* dst = get_node(n->output);
+            T_Transaction* t = make_transaction(T_MOVE);
+            trans_add_move(t, &n->mass, n, &dst->mass, dst, n->mass.tons());
+            n->next_tick = g_w.time + SX_SCRUB_PERIOD;
+        } break;
+
         default:
         {
             assert(false, "Unhandled/Wrong node type.");
@@ -1328,6 +1816,65 @@ b32 transfer(T_ID id) {
         } break;
 
 
+        case N_SX_FERRY:
+        {
+            T_Node* src = get_node(n->input);
+            T_Node* dst = get_node(n->output);
+
+            if (n->ferry_state == FERRY_AT_SRC) {
+                if (n->ferry_kind == FERRY_RECYCLE) {
+                    // The strip pushes off-spec liquor into our hold; depart once
+                    // loaded (the strip's own drain polls generate the events).
+                    if (n->mass.tons() >= SX_RECYCLE_MIN_LOAD) {
+                        T_Transaction* t = make_transaction(T_STATE | T_TICK);
+                        trans_add_ferry_state(t, &n->ferry_state, FERRY_TO_DST);
+                        trans_add_tick(t, &n->next_tick, g_w.time + n->transfer_length);
+                    }
+
+                } else {
+                    // Pull one whole slug from the source buffer (loaded: stage 1's
+                    // org_out, barren: the strip's barren out) and depart the moment
+                    // the pull lands — atomic, the truck pattern. A partial source
+                    // blob is never pulled: the ≥ W_ORG gate waits for a whole slug.
+                    T_Mass* src_blob = (n->ferry_kind == FERRY_LOADED) ? &src->mass
+                                                                       : &src->org;
+                    // Take exactly ONE slug's share of the source buffer (the strip's
+                    // barren bank may hold two): a W_ORG/waste-proportional slice is one
+                    // slug of the blend — the k×W_ORG discipline is preserved.
+                    double one = (src_blob->waste > SX_EPS)
+                               ? src_blob->tons() * (SX_W_ORG / src_blob->waste) : 0.0;
+                    if (src_blob->waste >= SX_W_ORG - SX_EPS && n->mass.waste <= SX_EPS) {
+                        T_Transaction* t = make_transaction(T_MOVE | T_STATE | T_TICK);
+                        trans_add_move(t, src_blob, src, &n->mass, n, one);
+                        trans_add_ferry_state(t, &n->ferry_state, FERRY_TO_DST);
+                        trans_add_tick(t, &n->next_tick, g_w.time + n->transfer_length);
+                    }
+                }
+
+            } else if (n->ferry_state == FERRY_AT_DST) {
+                // Dump gates (manual — these buffers' only writer is this ferry,
+                // so gate-at-creation cannot go stale between create and enact):
+                //   loaded:  the strip's loaded buffer holds ≤ 1 buffered slug
+                //   barren: stage N's org_in must be empty
+                //   recycle: the whole off-spec batch must fit stage F's aq_in
+                b32 room = false;
+                if      (n->ferry_kind == FERRY_LOADED)  room = dst->mass.waste <= SX_W_ORG + SX_EPS;
+                else if (n->ferry_kind == FERRY_BARREN) room = dst->mass.tons() <= SX_EPS;
+                else                                    room = dst->mass.tons() + n->mass.tons()
+                                                                    <= dst->mass.max_tons;
+
+                if (room && n->mass.tons() > SX_EPS) {
+                    T_Mass* dst_blob = &dst->mass;
+                    T_Transaction* t = make_transaction(T_MOVE | T_STATE | T_TICK);
+                    trans_add_move(t, &n->mass, n, dst_blob, dst, n->mass.tons());
+                    trans_add_ferry_state(t, &n->ferry_state, FERRY_TO_SRC);
+                    trans_add_tick(t, &n->next_tick, g_w.time + n->transfer_length);
+                }
+                // (blocked → retry at the next event; the blocking party always
+                //  self-schedules — a running strip/stage has a timer or a poll)
+            }
+        } break;
+
         default:
         {
             assert(false, "Unhandled/Wrong node type.");
@@ -1424,7 +1971,18 @@ void log_report() {
 
             case N_TAILINGS:
             {
-                label(name, sizeof(name), "tail", idx);
+                if (n->id >= g_sx_first && n->id < g_sx_first + 3 * g_sx_n) {
+                    // zone-3 tank: label by stage and phase (L = liquor, S = sponge)
+                    i64 k = n->id - g_sx_first;
+                    snprintf(name, sizeof(name), "sx%c%02d", (k % 3 == 0) ? 'L' : 'S',
+                             (int)(k / 3 + 1));
+                } else if (n->id == g_sx_raffinate) {
+                    snprintf(name, sizeof(name), "raffinate");
+                } else if (n->id == g_sx_product) {
+                    snprintf(name, sizeof(name), "product");
+                } else {
+                    label(name, sizeof(name), "tail", idx);
+                }
                 std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
             } break;
 
@@ -1433,6 +1991,36 @@ void log_report() {
                 label(name, sizeof(name), "acid", idx);
                 std::cout << "  " << std::setw(7) << name << n->chem_mass.tons()
                           << "t " << n->chem_cars << "c\n";
+            } break;
+
+            case N_SX_STAGE:
+            {
+                label(name, sizeof(name), "sx", idx);
+                double aq = reo_tons(&n->wip);
+                double og = reo_tons(&n->mass);
+                std::cout << "  " << std::setw(7) << name << aq << "/" << og;
+                if (n->proc_state == S_DOWN) std::cout << "  DOWN";
+                std::cout << "\n";
+            } break;
+
+            case N_SX_STRIP:
+            {
+                label(name, sizeof(name), "strip", idx);
+                std::cout << "  " << std::setw(7) << name << n->wip.tons() << "/" << n->out.tons();
+                if (n->recycle_batch) std::cout << "  offspec";
+                std::cout << "\n";
+            } break;
+
+            case N_SX_FERRY:
+            {
+                label(name, sizeof(name), "ferry", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
+            } break;
+
+            case N_SX_PUMP:
+            {
+                label(name, sizeof(name), "pump", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
             } break;
 
             default:
@@ -1446,11 +2034,114 @@ void log_report() {
     // Additives live in a global blob, outside the node list.
     std::cout << "  " << std::setw(7) << "add" << g_additives.tons() << "\n";
 
+    // Zone-3 summary (spec §6 P1) — the numbers the experiments read: train
+    // REO inventory, product tonnage & purity, raffinate (the unwanted store),
+    // cumulative off-spec recycle. Plus the global element-books check.
+    {
+        double train = 0;
+        for (T_ID id = g_sx_first; id < g_sx_first + 3 * g_sx_n; id++) {
+            T_Node* s = get_node(id);   // the stage's three nodes: liquor tank, sponge tank, mixer
+            train += reo_tons(&s->mass) + reo_tons(&s->wip) + reo_tons(&s->out)
+                   + reo_tons(&s->org);
+        }
+        T_Node* strp = get_node(g_sx_strip);
+        train += reo_tons(&strp->mass) + reo_tons(&strp->wip) + reo_tons(&strp->out)
+               + reo_tons(&strp->org);
+        train += reo_tons(&get_node(g_sx_ferry_loaded)->mass);
+        train += reo_tons(&get_node(g_sx_ferry_barren)->mass);
+        train += reo_tons(&get_node(g_sx_ferry_recycle)->mass);
+
+        T_Node* prod = get_node(g_sx_product);
+        T_Node* raff = get_node(g_sx_raffinate);
+        double pt = reo_tons(&prod->mass);
+        double purity = pt > SX_EPS
+            ? (prod->mass.elem[2] + prod->mass.elem[3] + prod->mass.elem[4]) / pt : 0.0;
+
+        std::cout << "  sx     train " << train << " t REO | product " << pt
+                  << " t @ " << (100.0 * purity) << " % | raffinate " << reo_tons(&raff->mass)
+                  << " t | offspec recycled " << g_sx_recycled << " t\n";
+
+        // Global element books: every ton ever created is still in some blob.
+        double books = all_reo_tons();
+        assert(std::abs(books - g_reo_mined) <= 1e-6 * std::max(1.0, g_reo_mined),
+               "REO conservation broken by a mass map");
+    }
+
     std::cout.flags(f);
     std::cout.precision(p);
 }
 
+// One "D" line per simulated day for the experiment CSV: the PLS tank (feed
+// composition), and the two pure sinks (product, raffinate) as cumulative
+// snapshots — differencing them gives the daily flows.
+static void sx_csv_daily() {
+    i64 day = g_w.time / DAY;
+    if (day == g_csv_day) return;
+    g_csv_day = day;
+
+    T_Node* dig  = get_node(g_digest_id);
+    T_Node* prod = get_node(g_sx_product);
+    T_Node* raff = get_node(g_sx_raffinate);
+
+    fprintf(g_csv, "D,%.4f", (double)g_w.time / DAY);
+    fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", dig->out.tons(),
+            dig->out.elem[0], dig->out.elem[1], dig->out.elem[2], dig->out.elem[3], dig->out.elem[4]);
+    fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", reo_tons(&prod->mass),
+            prod->mass.elem[0], prod->mass.elem[1], prod->mass.elem[2], prod->mass.elem[3], prod->mass.elem[4]);
+    fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n", reo_tons(&raff->mass),
+            raff->mass.elem[0], raff->mass.elem[1], raff->mass.elem[2], raff->mass.elem[3], raff->mass.elem[4]);
+}
+
 int main(int argc, char** argv) {
+    // Experiment flags (spec §5): compile-time structure, runtime values.
+    //   --stages N --feed-stage F --purity P --kill-stage # --kill-at d
+    //   --repair-at d --tbf d --ttr h --seed s --end d --no-recycle --csv path
+    // Stage numbers are 1-based; times are days (ttr: hours). A bare positional
+    // argument is the trace path ("-" disables tracing), as before.
+    const char* trace_path = "trace.bin.gz";
+    const char* csv_path   = NULL;
+    for (int i = 1; i < argc; i++) {
+        const char* a = argv[i];
+        auto val = [&]() -> const char* {
+            if (++i >= argc) { std::cout << "[flags] missing value after " << a << "\n"; exit(1); }
+            return argv[i];
+        };
+        if      (!strcmp(a, "--stages"))     g_sx_n  = strtoll(val(), NULL, 10);
+        else if (!strcmp(a, "--feed-stage")) g_sx_feed = strtoll(val(), NULL, 10);
+        else if (!strcmp(a, "--purity"))     g_sx_purity_target = strtod(val(), NULL);
+        else if (!strcmp(a, "--kill-stage")) g_sx_kill_stage = strtoll(val(), NULL, 10);
+        else if (!strcmp(a, "--kill-at"))    g_sx_kill_at_d  = strtod(val(), NULL);
+        else if (!strcmp(a, "--repair-at"))  g_sx_repair_at_d = strtod(val(), NULL);
+        else if (!strcmp(a, "--tbf"))        g_sx_tbf_d = strtod(val(), NULL);
+        else if (!strcmp(a, "--ttr"))        g_sx_ttr_h = strtod(val(), NULL);
+        else if (!strcmp(a, "--seed"))       g_seed = strtoll(val(), NULL, 10);
+        else if (!strcmp(a, "--end"))        g_end_days = strtoll(val(), NULL, 10);
+        else if (!strcmp(a, "--no-recycle")) g_sx_recycle_on = false;
+        else if (!strcmp(a, "--csv"))        csv_path = val();
+        else                                  trace_path = a;
+    }
+
+    assert(g_sx_n >= 2, "--stages: need at least a scrub and an extract stage");
+    assert(g_sx_feed >= 2 && g_sx_feed <= g_sx_n, "--feed-stage must sit inside the train");
+    assert(g_sx_purity_target > 0.0 && g_sx_purity_target < 1.0, "--purity out of range");
+
+    g_w.END = g_end_days * DAY;
+    g_w.rng.seed(g_seed);        // re-seed (no draws happened before main)
+    g_sx_kill_at_ms   = (i64)(g_sx_kill_at_d * DAY);
+    g_sx_repair_at_ms = (i64)(g_sx_repair_at_d * DAY);
+
+    // Node budget: the trace's u64 masks cap real nodes at 63 (+1 pseudo additive).
+    // 14 existing + N stages + strip + 3 ferries + 2 stores + 1 pseudo ≤ 63.
+    // Node budget: the trace's masks are two u64 words (v4) → 128 logged nodes.
+    // 14 existing + 3 per stage + strip + 3 ferries + 2 stores + pump + 1 pseudo.
+    assert(14 + 3 * g_sx_n + 8 <= TRACE_MAX_NODES, "Too many nodes for the trace (max 128). Reduce --stages or pass '-' as trace path");
+
+    if (csv_path) {
+        g_csv = fopen(csv_path, "w");
+        if (g_csv) fprintf(g_csv, "type,day,tons,purity,La,Ce,Pr,Nd,Dy,offspec\n");
+        else std::cout << "[csv] could not open '" << csv_path << "'\n";
+    }
+
     // miner -> truck ─> crusher -> belt ─> flotation -> rejects ─> dam
     T_Node* miner = init_node(N_MINER);
     // Creating the supplier builds the whole chem subsystem — the delivery
@@ -1468,9 +2159,68 @@ int main(int argc, char** argv) {
     T_Node* digest = init_node(N_DIGEST); // links itself onto the chem pipe
     T_Node* pond   = init_node(N_TAILINGS);
     
-    T_Node* temp_belt2 = init_node(N_CONVEYOR);
-    T_Node* temp_digest_out = init_node(N_TAILINGS);
+    T_Node* pls_belt = init_node(N_CONVEYOR); // PLS belt: digest -> the train's feed stage
+    // (the old temp_digest_out sink is gone — the train is Zone 2's customer now)
 
+    // Zone 3 — the solvent-extraction train (zone3-solvent-extraction.md §3.1,
+    // v2 layout): each stage is THREE nodes created in train order — liquor
+    // tank L(i), sponge tank O(i), mixer M(i). Node id order = sweep order =
+    // draw order (§3.6); the mixers' neighbors are wired as explicit links
+    // (input/output_liquor, input/output_sponge), never id arithmetic.
+    g_sx_first = g_node_count;
+    for (i64 s = 0; s < g_sx_n; s++) {
+        T_Node* lt = init_node(N_TAILINGS);  // L(i): the stage's liquor tank
+        T_Node* ot = init_node(N_TAILINGS);  // O(i): the stage's sponge tank
+        T_Node* mn = init_node(N_SX_STAGE);  // M(i): the mixer-settler
+        lt->mass.max_tons = (s == 0) ? SX_SCRUB_SLUG : SX_AQ_CAP;
+        //            ^ stage 1's tank holds exactly ONE pump pulse — the pump's slug
+        //              passes through intact; a full tank triggers the surge relief,
+        //              which keeps the liquor column alive while sponge is away
+        ot->mass.max_tons = HUGE_VAL;       // sponge: multi-slug buffer (share pulls)
+        // Seed the closed solvent loop: one clean slug per sponge tank, plus a
+        // second slug on the extraction side (48 slugs total — the same loop
+        // inventory the pre-refactor design circulated). The mixers' empty
+        // stocks are the surplus holes that let the slugs circulate (a fully
+        // packed pipeline deadlocks head-to-tail — the sliding-puzzle rule).
+        ot->mass.waste = SX_W_ORG;
+        if (s >= 16) ot->mass.waste += SX_W_ORG; // extra solvent on the extraction side
+        lt->consumer = mn->id;              // a delivery into the tank wakes its mixer
+        ot->consumer = (s == 0) ? -1 : mn->id; // stage 1's slug leaves by ferry (it polls)
+        mn->input_liquor = lt->id;
+        mn->input_sponge = ot->id;
+    }
+    T_Node* strip  = init_node(N_SX_STRIP);  g_sx_strip = strip->id;
+    T_Node* ferry1 = init_node(N_SX_FERRY);  g_sx_ferry_loaded  = ferry1->id;
+    T_Node* ferry2 = init_node(N_SX_FERRY);  g_sx_ferry_barren  = ferry2->id;
+    T_Node* ferry3 = init_node(N_SX_FERRY);  g_sx_ferry_recycle = ferry3->id;
+    T_Node* raff   = init_node(N_TAILINGS);  g_sx_raffinate = raff->id;
+    T_Node* prod   = init_node(N_TAILINGS);  g_sx_product   = prod->id;
+    T_Node* pump   = init_node(N_SX_PUMP);   // the scrub-acid pump: the train's only liquor source
+    g_digest_id = digest->id;
+
+    // The mixers' two output links, wired once — the tick never branches on
+    // stage position. Liquor: the next liquor tank; the LAST mixer's liquor
+    // destination IS the raffinate store. Sponge: the previous stage's sponge
+    // tank; stage 1 settles into its own sponge tank, where the ferry waits.
+    for (i64 s = 0; s < g_sx_n; s++) {
+        T_Node* mn = get_node(g_sx_first + 3*s + 2);
+        mn->output_liquor = (s < g_sx_n - 1) ? g_sx_first + 3*(s+1) : raff->id;
+        mn->output_sponge = (s > 0)         ? g_sx_first + 3*(s-1) + 1 : g_sx_first + 1;
+    }
+
+    // Ferries — timer+move pipes with τ > 0. input = source, output = sink.
+    ferry1->ferry_kind = FERRY_LOADED;   ferry1->transfer_length = SX_FERRY_LOADED_TAU;
+    ferry1->input = g_sx_first + 1;           ferry1->output = strip->id; // stage 1's sponge tank -> strip
+
+    ferry2->ferry_kind = FERRY_BARREN;   ferry2->transfer_length = SX_FERRY_BARREN_TAU;
+    ferry2->input = strip->id;               ferry2->output = g_sx_first + 3*(g_sx_n - 1) + 1; // -> stage N's sponge tank
+
+    ferry3->ferry_kind = FERRY_RECYCLE;  ferry3->transfer_length = SX_FERRY_RECYCLE_TAU;
+    ferry3->input = strip->id;               ferry3->output = g_sx_first + 3*(g_sx_feed - 1); // -> stage F's liquor tank
+    ferry3->mass.max_tons = SX_RECYCLE_FERRY_CAP;
+
+    strip->input = ferry1->id; // viewer edge: the loaded ferry feeds the strip
+    pump->output = g_sx_first; // -> stage 1's liquor tank (its only feeder)
 
     // The additive source stays unbuilt/unscheduled for now: its step case
     // exists, but nothing consumes g_additives yet.
@@ -1485,8 +2235,10 @@ int main(int argc, char** argv) {
 
     link_waste(digest, pond);
 
-    link_nodes(digest, temp_belt2);
-    link_nodes(temp_belt2, temp_digest_out);
+    // PLS pushes straight into stage F's liquor tank (spec §4: processors pull
+    // nothing from stores; a delivery wakes the tank's consumer — its mixer).
+    link_nodes(digest, pls_belt);
+    link_nodes(pls_belt, get_node(g_sx_first + 3 * (g_sx_feed - 1)));
 
     link_nodes(miner,   truck);
     link_nodes(truck,   crusher);
@@ -1506,9 +2258,27 @@ int main(int argc, char** argv) {
     trace_set_name(digest->id,             "Acid digest");
     trace_set_name(pond->id,               "Residue pond");
     trace_set_name(belt1->id,              "Concentrate belt");
-    trace_set_name(temp_belt2->id,         "PLS belt");
-    trace_set_name(temp_digest_out->id,    "PLS store");
-    trace_open(argc > 1 ? argv[1] : "trace.bin.gz");
+    trace_set_name(pls_belt->id,           "PLS belt");
+    {
+        char sx_name[32];
+        for (i64 s = 0; s < g_sx_n; s++) {
+            T_ID l = g_sx_first + 3*s, o = l + 1, m = l + 2;
+            snprintf(sx_name, sizeof(sx_name), "SX %02lld liq", (long long)(s + 1));
+            trace_set_name(l, sx_name);
+            snprintf(sx_name, sizeof(sx_name), "SX %02lld spg", (long long)(s + 1));
+            trace_set_name(o, sx_name);
+            snprintf(sx_name, sizeof(sx_name), "SX %02lld %s", (long long)(s + 1),
+                     (s + 1 < g_sx_feed) ? "(scrub)" : "(extract)");
+            trace_set_name(m, sx_name);
+        }
+    }
+    trace_set_name(strip->id,  "SX strip");
+    trace_set_name(ferry1->id, "Loaded-org ferry");
+    trace_set_name(ferry2->id, "Barren-org ferry");
+    trace_set_name(ferry3->id, "Off-spec recycle");
+    trace_set_name(raff->id,   "Raffinate store");
+    trace_set_name(prod->id,   "Product store");
+    trace_open(trace_path);
 
     i64 next_report = 30 * DAY;
     while (g_w.time < g_w.END) {
@@ -1530,11 +2300,13 @@ int main(int argc, char** argv) {
         }
         g_w.time = next_tick;
 
-        // Which nodes actually get their tick() body run at this time.
-        u64 ticked_mask = 0;
-        for (int i = 0; i < g_node_count; i++) {
-            if (g_nodes[i].next_tick == g_w.time) ticked_mask |= 1ull << i;
-        }
+        // Experiment hook (§3.5/E2): kill one stage at a set time — checked
+        // every event so a sleeping stage still dies on time.
+        sx_apply_kill();
+        // Which nodes actually get their tick() body run at this time (2 mask words).
+        u64 ticked_mask[2] = { 0, 0 };
+        for (int i = 0; i < g_node_count; i++)
+            if (g_nodes[i].next_tick == g_w.time) ticked_mask[i >> 6] |= 1ull << (i & 63);
 
         for (int i=0; i<g_node_count; i++) {
             tick(i);
@@ -1555,7 +2327,9 @@ int main(int argc, char** argv) {
         }
 
         // State after everything settled — this is what the viewer sees.
-        trace_tick(ticked_mask);
+        trace_tick(ticked_mask[0], ticked_mask[1]);
+
+        if (g_csv) sx_csv_daily();
 
         // TODO(Sigull): This needs to be done better.
         if (g_w.time >= next_report) {
@@ -1566,6 +2340,8 @@ int main(int argc, char** argv) {
     }
 
     trace_close();
+
+    if (g_csv) fclose(g_csv);
 
     std::cout << "done at day " << g_w.time / DAY << "\n";
     return 0;

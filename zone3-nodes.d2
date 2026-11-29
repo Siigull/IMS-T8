@@ -1,0 +1,922 @@
+direction: right
+
+# Zone 3 node graph — EXACTLY as in staged main.cpp (--stages 32, --feed-stage 13).
+# One column per node: its real T_Mass stocks (exact field names). Node ids = g_nodes[] indices:
+# pls belt 13 · train 14-109 (per stage: L=14+3i, O=15+3i, M=16+3i) · strip 110 · ferries 111-113
+# · raffinate 114 · product 115 · scrub pump 116 (created last, drawn at the train head).
+
+read: "HOW TO READ\nOne column = one node (T_Node) with its real T_Mass stocks (exact field names). Each stage is THREE nodes: liq (L) · the mixer (M) · spg (O) — created in id order L,O,M but drawn L·M·O so both feeds land on the mixer.\nL(i).mass = aq_in, cap 9.0 t (SX 01 liq: cap 3.0 t = exactly ONE pump pulse) · O(i).mass = org_in, a multi-slug buffer (cap ∞), seeded 3.0 t carrier (+ a 2nd slug for SX 17–32 · 48 slugs total)\nM(i).mass = the sponge: in contact → settled (sx_settled) · M(i).wip = the contact liquor — the two phases never share a stock\nBLUE solid = liquor (aq): clamped-partial T_MOVE pushes, retried at every tick while blocked; the charge is a real PULL (≤ 3.0 t) from L into M.wip\nORANGE dashed = the counter-current solvent: whole-slug pushes (blend into the multi-slug tanks — never blocked) + one-slug-share PULLS (tons·(3.0/waste)) — a slug is never split\nPURPLE = the exchange inside one mixer · GREEN = on-spec product · RED = off-spec recycle\nWhich stage is which (trace names): (scrub) = SX 01–12 (ids 14–49) — wash co-extracted La/Ce off the loaded solvent → PURITY; (extract) = SX 13–32 (ids 50–109) → RECOVERY\nSpecial paths: pump 116 — every 6 h one 3.0 t carrier slug → L(1) (retries while the tank holds the previous pulse); SX 01 liq full → its mixer's surge relief keeps the liquor column alive while sponge is away\nSX 13 liq = FEED (PLS belt; ferry 113 dumps off-spec here) · M 32 drains liquor straight to the raffinate store · O(1) is SHARED: loaded slugs arrive from M 02, scrubbed slugs return from M 01, ferry 111 pulls one slug's share" {
+  style: { fill: "#ffffff"; stroke: "#444444" }
+}
+
+digest: "Acid digest\nN_DIGEST · id 11\nout = PLS buffer\ncap 30 t" { shape: cylinder; style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+
+train: "the solvent loop — node ids in the headers: pls belt 13 · train 14–109 · strip 110 · ferries 111–113 · raffinate 114 · product 115 · pump 116 (created last, drawn at the head)\nheader colors: blue = (scrub) SX 01–12 → PURITY · orange = (extract) SX 13–32 → RECOVERY · violet = strip & pump" {
+  style: { fill: "#ffffff"; stroke: "#555555" }
+  grid-rows: 7
+  grid-columns: 104
+  grid-gap: 18
+  pump_h: "Scrub pump\nN_SX_PUMP · id 116\none 3.0 t carrier slug / 6 h" { style: { fill: "#f3eefa"; stroke: "#7a3fa8"; "stroke-width": 2 } }
+  blt_h: "PLS belt\nN_CONVEYOR · id 13" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_h: "SX 01 liq\nN_TAILINGS · id 14" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s01M_h: "SX 01 (scrub)\nN_SX_STAGE · id 16" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4"; "stroke-width": 2 } }
+  s01O_h: "SX 01 spg\nN_TAILINGS · id 15" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s02L_h: "SX 02 liq\nN_TAILINGS · id 17" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s02M_h: "SX 02 (scrub)\nN_SX_STAGE · id 19" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s02O_h: "SX 02 spg\nN_TAILINGS · id 18" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s03L_h: "SX 03 liq\nN_TAILINGS · id 20" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s03M_h: "SX 03 (scrub)\nN_SX_STAGE · id 22" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s03O_h: "SX 03 spg\nN_TAILINGS · id 21" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s04L_h: "SX 04 liq\nN_TAILINGS · id 23" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s04M_h: "SX 04 (scrub)\nN_SX_STAGE · id 25" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s04O_h: "SX 04 spg\nN_TAILINGS · id 24" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s05L_h: "SX 05 liq\nN_TAILINGS · id 26" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s05M_h: "SX 05 (scrub)\nN_SX_STAGE · id 28" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s05O_h: "SX 05 spg\nN_TAILINGS · id 27" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s06L_h: "SX 06 liq\nN_TAILINGS · id 29" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s06M_h: "SX 06 (scrub)\nN_SX_STAGE · id 31" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s06O_h: "SX 06 spg\nN_TAILINGS · id 30" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s07L_h: "SX 07 liq\nN_TAILINGS · id 32" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s07M_h: "SX 07 (scrub)\nN_SX_STAGE · id 34" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s07O_h: "SX 07 spg\nN_TAILINGS · id 33" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s08L_h: "SX 08 liq\nN_TAILINGS · id 35" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s08M_h: "SX 08 (scrub)\nN_SX_STAGE · id 37" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s08O_h: "SX 08 spg\nN_TAILINGS · id 36" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s09L_h: "SX 09 liq\nN_TAILINGS · id 38" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s09M_h: "SX 09 (scrub)\nN_SX_STAGE · id 40" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s09O_h: "SX 09 spg\nN_TAILINGS · id 39" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s10L_h: "SX 10 liq\nN_TAILINGS · id 41" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s10M_h: "SX 10 (scrub)\nN_SX_STAGE · id 43" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s10O_h: "SX 10 spg\nN_TAILINGS · id 42" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s11L_h: "SX 11 liq\nN_TAILINGS · id 44" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s11M_h: "SX 11 (scrub)\nN_SX_STAGE · id 46" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s11O_h: "SX 11 spg\nN_TAILINGS · id 45" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s12L_h: "SX 12 liq\nN_TAILINGS · id 47" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s12M_h: "SX 12 (scrub)\nN_SX_STAGE · id 49" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s12O_h: "SX 12 spg\nN_TAILINGS · id 48" { style: { fill: "#eaf1fd"; stroke: "#1a5fb4" } }
+  s13L_h: "SX 13 liq · FEED\nN_TAILINGS · id 50" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s13M_h: "SX 13 (extract)\nN_SX_STAGE · id 52" { style: { fill: "#fdf1e7"; stroke: "#c65d1b"; "stroke-width": 2 } }
+  s13O_h: "SX 13 spg\nN_TAILINGS · id 51" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s14L_h: "SX 14 liq\nN_TAILINGS · id 53" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s14M_h: "SX 14 (extract)\nN_SX_STAGE · id 55" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s14O_h: "SX 14 spg\nN_TAILINGS · id 54" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s15L_h: "SX 15 liq\nN_TAILINGS · id 56" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s15M_h: "SX 15 (extract)\nN_SX_STAGE · id 58" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s15O_h: "SX 15 spg\nN_TAILINGS · id 57" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s16L_h: "SX 16 liq\nN_TAILINGS · id 59" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s16M_h: "SX 16 (extract)\nN_SX_STAGE · id 61" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s16O_h: "SX 16 spg\nN_TAILINGS · id 60" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s17L_h: "SX 17 liq\nN_TAILINGS · id 62" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s17M_h: "SX 17 (extract)\nN_SX_STAGE · id 64" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s17O_h: "SX 17 spg\nN_TAILINGS · id 63" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s18L_h: "SX 18 liq\nN_TAILINGS · id 65" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s18M_h: "SX 18 (extract)\nN_SX_STAGE · id 67" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s18O_h: "SX 18 spg\nN_TAILINGS · id 66" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s19L_h: "SX 19 liq\nN_TAILINGS · id 68" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s19M_h: "SX 19 (extract)\nN_SX_STAGE · id 70" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s19O_h: "SX 19 spg\nN_TAILINGS · id 69" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s20L_h: "SX 20 liq\nN_TAILINGS · id 71" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s20M_h: "SX 20 (extract)\nN_SX_STAGE · id 73" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s20O_h: "SX 20 spg\nN_TAILINGS · id 72" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s21L_h: "SX 21 liq\nN_TAILINGS · id 74" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s21M_h: "SX 21 (extract)\nN_SX_STAGE · id 76" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s21O_h: "SX 21 spg\nN_TAILINGS · id 75" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s22L_h: "SX 22 liq\nN_TAILINGS · id 77" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s22M_h: "SX 22 (extract)\nN_SX_STAGE · id 79" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s22O_h: "SX 22 spg\nN_TAILINGS · id 78" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s23L_h: "SX 23 liq\nN_TAILINGS · id 80" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s23M_h: "SX 23 (extract)\nN_SX_STAGE · id 82" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s23O_h: "SX 23 spg\nN_TAILINGS · id 81" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s24L_h: "SX 24 liq\nN_TAILINGS · id 83" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s24M_h: "SX 24 (extract)\nN_SX_STAGE · id 85" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s24O_h: "SX 24 spg\nN_TAILINGS · id 84" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s25L_h: "SX 25 liq\nN_TAILINGS · id 86" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s25M_h: "SX 25 (extract)\nN_SX_STAGE · id 88" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s25O_h: "SX 25 spg\nN_TAILINGS · id 87" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s26L_h: "SX 26 liq\nN_TAILINGS · id 89" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s26M_h: "SX 26 (extract)\nN_SX_STAGE · id 91" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s26O_h: "SX 26 spg\nN_TAILINGS · id 90" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s27L_h: "SX 27 liq\nN_TAILINGS · id 92" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s27M_h: "SX 27 (extract)\nN_SX_STAGE · id 94" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s27O_h: "SX 27 spg\nN_TAILINGS · id 93" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s28L_h: "SX 28 liq\nN_TAILINGS · id 95" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s28M_h: "SX 28 (extract)\nN_SX_STAGE · id 97" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s28O_h: "SX 28 spg\nN_TAILINGS · id 96" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s29L_h: "SX 29 liq\nN_TAILINGS · id 98" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s29M_h: "SX 29 (extract)\nN_SX_STAGE · id 100" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s29O_h: "SX 29 spg\nN_TAILINGS · id 99" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s30L_h: "SX 30 liq\nN_TAILINGS · id 101" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s30M_h: "SX 30 (extract)\nN_SX_STAGE · id 103" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s30O_h: "SX 30 spg\nN_TAILINGS · id 102" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s31L_h: "SX 31 liq\nN_TAILINGS · id 104" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s31M_h: "SX 31 (extract)\nN_SX_STAGE · id 106" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s31O_h: "SX 31 spg\nN_TAILINGS · id 105" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s32L_h: "SX 32 liq\nN_TAILINGS · id 107" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  s32M_h: "SX 32 (extract) · exit\nN_SX_STAGE · id 109" { style: { fill: "#fdf1e7"; stroke: "#c65d1b"; "stroke-width": 2 } }
+  s32O_h: "SX 32 spg\nN_TAILINGS · id 108" { style: { fill: "#fdf1e7"; stroke: "#c65d1b" } }
+  strip_h: "SX strip\nN_SX_STRIP · id 110" { style: { fill: "#f3eefa"; stroke: "#7a3fa8"; "stroke-width": 2 } }
+  f1_h: "ferry 111\nFERRY_LOADED · τ 1 h\npulls O(1) → strip" { style: { fill: "#fff3ea"; stroke: "#c65d1b" } }
+  f2_h: "ferry 112\nFERRY_BARREN · τ 1.5 h\nstrip → O(32)" { style: { fill: "#fff3ea"; stroke: "#c65d1b" } }
+  f3_h: "ferry 113\nFERRY_RECYCLE · τ 2 h\nhold cap 2.0 t\noff-spec → L(13)" { style: { fill: "#ffe9e9"; stroke: "#c01c28" } }
+  rf_h: "Raffinate store\nN_TAILINGS · id 114" { style: { fill: "#e9f7ef"; stroke: "#1f7a3d" } }
+  prod_h: "Product store\nN_TAILINGS · id 115" { style: { fill: "#e9f7ef"; stroke: "#1f7a3d" } }
+  pump_mass: "mass\none 3.0 t carrier slug\nnext_tick += 6 h" { style: { fill: "#f3eefa"; stroke: "#7a3fa8" } }
+  blt_b0: "belt[0]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01_L: "mass · aq_in\ncap 3.0 t\n= ONE pump pulse" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s01_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s01_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s02_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s02_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s02_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s03_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s03_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s03_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s04_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s04_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s04_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s05_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s05_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s05_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s06_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s06_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s06_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s07_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s07_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s07_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s08_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s08_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s08_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s09_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s09_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s09_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s10_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s10_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s10_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s11_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s11_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s11_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s12_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s12_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s12_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s13_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s13_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s13_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s14_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s14_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s14_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s15_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s15_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s15_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s16_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s16_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s16_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s17_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s17_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s17_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s18_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s18_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s18_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s19_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s19_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s19_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s20_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s20_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s20_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s21_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s21_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s21_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s22_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s22_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s22_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s23_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s23_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s23_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s24_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s24_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s24_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s25_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s25_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s25_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s26_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s26_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s26_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s27_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s27_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s27_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s28_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s28_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s28_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s29_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s29_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s29_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s30_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s30_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s30_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s31_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s31_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s31_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s32_L: "mass · aq_in\ncap 9.0 t" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s32_M_mass: "mass · the sponge\nin contact → settled" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  s32_O: "mass · org_in\nmulti-slug buffer (cap ∞)\nseed 3.0 t carrier\n(+3.0 t · SX 17–32)" { style: { fill: "#fff6ef"; stroke: "#d9a077" } }
+  strip_mass: "mass\nloaded buffer ≤ 1 slug" { style: { fill: "#ffffff"; stroke: "#7a3fa8" } }
+  f1_mass: "mass\nin transit" { style: { fill: "#fff3ea"; stroke: "#c65d1b" } }
+  f2_mass: "mass\nin transit" { style: { fill: "#fff3ea"; stroke: "#c65d1b" } }
+  f3_mass: "mass\nin transit" { style: { fill: "#ffe9e9"; stroke: "#c01c28" } }
+  rf_mass: "mass\nto Zone 4 (unbounded)" { style: { fill: "#e9f7ef"; stroke: "#1f7a3d" } }
+  prod_mass: "mass\ndidymium product (unbounded)" { style: { fill: "#e9f7ef"; stroke: "#1f7a3d" } }
+  pump_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  blt_b1: "belt[1]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s01O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s02O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s03O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s04O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s05O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s06O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s07O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s08O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s09O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s10O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s11O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s12O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s13O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s14O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s15O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s16O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s17O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s18O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s19O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s20O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s21O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s22O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s23O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s24O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s25O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s26O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s27O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s28O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s29O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s30O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s31O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32L_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32_M_wip: "wip · the contact liquor" { style: { fill: "#eef4ff"; stroke: "#7aa3d4" } }
+  s32O_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  strip_wip: "wip\nthe strip batch" { style: { fill: "#ffffff"; stroke: "#7a3fa8" } }
+  f1_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f2_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f3_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  rf_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  prod_pad1: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  pump_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  blt_b2: "belt[2]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32L_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32M_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32O_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  strip_org: "org\nbarren bank ≤ 2 slugs" { style: { fill: "#ffffff"; stroke: "#7a3fa8" } }
+  f1_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f2_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f3_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  rf_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  prod_pad2: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  pump_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  blt_b3: "belt[3]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32L_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32M_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32O_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  strip_out: "out\nproduct liquor (unbounded)" { style: { fill: "#ffffff"; stroke: "#7a3fa8" } }
+  f1_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f2_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f3_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  rf_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  prod_pad3: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  pump_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  blt_b4: "belt[4]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32L_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32M_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32O_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  strip_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f1_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f2_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f3_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  rf_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  prod_pad4: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  pump_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  blt_b5: "belt[5]" { style: { fill: "#f5f5f5"; stroke: "#8a8a8a" } }
+  s01L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s01O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s02O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s03O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s04O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s05O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s06O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s07O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s08O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s09O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s10O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s11O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s12O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s13O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s14O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s15O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s16O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s17O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s18O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s19O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s20O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s21O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s22O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s23O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s24O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s25O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s26O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s27O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s28O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s29O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s30O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s31O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32L_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32M_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  s32O_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  strip_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f1_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f2_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  f3_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  rf_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+  prod_pad5: "" { style: { fill: "#ffffff"; stroke: "#ffffff" } }
+}
+
+# aqueous feed into the train
+digest -> train.blt_b0: "T_MOVE: digest.out → write head cell (ring rotates: belt_head++ per discharge; τ = 30 min/cell)" { style: { stroke: "#1a5fb4", "stroke-width": 2 } }
+train.blt_b1 -> train.s13_L: "read head cell → L(13).mass (initial belt_head = 1); the delivery wakes the tank's consumer — mixer 13" { style: { stroke: "#1a5fb4", "stroke-width": 2 } }
+
+# the scrub pump — the train's only liquor source, its pace-setter
+train.pump_mass -> train.s01_L: "tick every 6 h: empty → create one 3.0 t carrier slug; push ALL to L(1) — T_MOVE clamped partial, so a full tank keeps the slug aboard and retries next period" { style: { stroke: "#7a3fa8", "stroke-width": 2 } }
+
+# liquor chain: charge pulls and settled-liquor drains
+train.s01_L -> train.s01_M_mass { style: { stroke: "#1a5fb4" } }
+train.s01_M_wip -> train.s02_L { style: { stroke: "#1a5fb4" } }
+train.s02_L -> train.s02_M_mass: "IDLE, both inputs present: PULL min(tons, 3.0) t liquor L → wip — one pulse per contact, never a merged double-charge" { style: { stroke: "#1a5fb4" } }
+train.s02_M_wip -> train.s03_L: "settled liquor drain (sx_settled): wip → L(i+1), clamped partial to dst cap, retried at every tick while blocked" { style: { stroke: "#1a5fb4" } }
+train.s03_L -> train.s03_M_mass { style: { stroke: "#1a5fb4" } }
+train.s03_M_wip -> train.s04_L { style: { stroke: "#1a5fb4" } }
+train.s04_L -> train.s04_M_mass { style: { stroke: "#1a5fb4" } }
+train.s04_M_wip -> train.s05_L { style: { stroke: "#1a5fb4" } }
+train.s05_L -> train.s05_M_mass { style: { stroke: "#1a5fb4" } }
+train.s05_M_wip -> train.s06_L { style: { stroke: "#1a5fb4" } }
+train.s06_L -> train.s06_M_mass { style: { stroke: "#1a5fb4" } }
+train.s06_M_wip -> train.s07_L { style: { stroke: "#1a5fb4" } }
+train.s07_L -> train.s07_M_mass { style: { stroke: "#1a5fb4" } }
+train.s07_M_wip -> train.s08_L { style: { stroke: "#1a5fb4" } }
+train.s08_L -> train.s08_M_mass { style: { stroke: "#1a5fb4" } }
+train.s08_M_wip -> train.s09_L { style: { stroke: "#1a5fb4" } }
+train.s09_L -> train.s09_M_mass { style: { stroke: "#1a5fb4" } }
+train.s09_M_wip -> train.s10_L { style: { stroke: "#1a5fb4" } }
+train.s10_L -> train.s10_M_mass { style: { stroke: "#1a5fb4" } }
+train.s10_M_wip -> train.s11_L { style: { stroke: "#1a5fb4" } }
+train.s11_L -> train.s11_M_mass { style: { stroke: "#1a5fb4" } }
+train.s11_M_wip -> train.s12_L { style: { stroke: "#1a5fb4" } }
+train.s12_L -> train.s12_M_mass { style: { stroke: "#1a5fb4" } }
+train.s12_M_wip -> train.s13_L: "spent scrub carrier joins the PLS" { style: { stroke: "#1a5fb4" } }
+train.s13_L -> train.s13_M_mass { style: { stroke: "#1a5fb4" } }
+train.s13_M_wip -> train.s14_L { style: { stroke: "#1a5fb4" } }
+train.s14_L -> train.s14_M_mass { style: { stroke: "#1a5fb4" } }
+train.s14_M_wip -> train.s15_L { style: { stroke: "#1a5fb4" } }
+train.s15_L -> train.s15_M_mass { style: { stroke: "#1a5fb4" } }
+train.s15_M_wip -> train.s16_L { style: { stroke: "#1a5fb4" } }
+train.s16_L -> train.s16_M_mass { style: { stroke: "#1a5fb4" } }
+train.s16_M_wip -> train.s17_L { style: { stroke: "#1a5fb4" } }
+train.s17_L -> train.s17_M_mass { style: { stroke: "#1a5fb4" } }
+train.s17_M_wip -> train.s18_L { style: { stroke: "#1a5fb4" } }
+train.s18_L -> train.s18_M_mass { style: { stroke: "#1a5fb4" } }
+train.s18_M_wip -> train.s19_L { style: { stroke: "#1a5fb4" } }
+train.s19_L -> train.s19_M_mass { style: { stroke: "#1a5fb4" } }
+train.s19_M_wip -> train.s20_L { style: { stroke: "#1a5fb4" } }
+train.s20_L -> train.s20_M_mass { style: { stroke: "#1a5fb4" } }
+train.s20_M_wip -> train.s21_L { style: { stroke: "#1a5fb4" } }
+train.s21_L -> train.s21_M_mass { style: { stroke: "#1a5fb4" } }
+train.s21_M_wip -> train.s22_L { style: { stroke: "#1a5fb4" } }
+train.s22_L -> train.s22_M_mass { style: { stroke: "#1a5fb4" } }
+train.s22_M_wip -> train.s23_L { style: { stroke: "#1a5fb4" } }
+train.s23_L -> train.s23_M_mass { style: { stroke: "#1a5fb4" } }
+train.s23_M_wip -> train.s24_L { style: { stroke: "#1a5fb4" } }
+train.s24_L -> train.s24_M_mass { style: { stroke: "#1a5fb4" } }
+train.s24_M_wip -> train.s25_L { style: { stroke: "#1a5fb4" } }
+train.s25_L -> train.s25_M_mass { style: { stroke: "#1a5fb4" } }
+train.s25_M_wip -> train.s26_L { style: { stroke: "#1a5fb4" } }
+train.s26_L -> train.s26_M_mass { style: { stroke: "#1a5fb4" } }
+train.s26_M_wip -> train.s27_L { style: { stroke: "#1a5fb4" } }
+train.s27_L -> train.s27_M_mass { style: { stroke: "#1a5fb4" } }
+train.s27_M_wip -> train.s28_L { style: { stroke: "#1a5fb4" } }
+train.s28_L -> train.s28_M_mass { style: { stroke: "#1a5fb4" } }
+train.s28_M_wip -> train.s29_L { style: { stroke: "#1a5fb4" } }
+train.s29_L -> train.s29_M_mass { style: { stroke: "#1a5fb4" } }
+train.s29_M_wip -> train.s30_L { style: { stroke: "#1a5fb4" } }
+train.s30_L -> train.s30_M_mass { style: { stroke: "#1a5fb4" } }
+train.s30_M_wip -> train.s31_L { style: { stroke: "#1a5fb4" } }
+train.s31_L -> train.s31_M_mass { style: { stroke: "#1a5fb4" } }
+train.s31_M_wip -> train.s32_L { style: { stroke: "#1a5fb4" } }
+train.s32_L -> train.s32_M_mass { style: { stroke: "#1a5fb4" } }
+train.s32_M_wip -> train.rf_mass: "the LAST mixer's liquor destination IS the raffinate store" { style: { stroke: "#1a5fb4", "stroke-width": 2 } }
+
+# the counter-current solvent loop (real nodes, real slugs)
+train.s01_O -> train.s01_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s01_M_mass -> train.s01_O: "stage 1 settles into its OWN sponge tank — ferry 111 waits there" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s02_O -> train.s02_M_mass: "ONE slug's share pulled at charge: tons·(3.0/waste) — a proportional slice of a blend is exactly one slug" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s02_M_mass -> train.s01_O: "settled sponge: the WHOLE slug pushed unconditionally — it blends into the multi-slug tank (a slug is never split)" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s03_O -> train.s03_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s03_M_mass -> train.s02_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s04_O -> train.s04_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s04_M_mass -> train.s03_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s05_O -> train.s05_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s05_M_mass -> train.s04_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s06_O -> train.s06_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s06_M_mass -> train.s05_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s07_O -> train.s07_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s07_M_mass -> train.s06_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s08_O -> train.s08_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s08_M_mass -> train.s07_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s09_O -> train.s09_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s09_M_mass -> train.s08_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s10_O -> train.s10_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s10_M_mass -> train.s09_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s11_O -> train.s11_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s11_M_mass -> train.s10_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s12_O -> train.s12_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s12_M_mass -> train.s11_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s13_O -> train.s13_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s13_M_mass -> train.s12_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s14_O -> train.s14_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s14_M_mass -> train.s13_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s15_O -> train.s15_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s15_M_mass -> train.s14_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s16_O -> train.s16_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s16_M_mass -> train.s15_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s17_O -> train.s17_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s17_M_mass -> train.s16_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s18_O -> train.s18_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s18_M_mass -> train.s17_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s19_O -> train.s19_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s19_M_mass -> train.s18_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s20_O -> train.s20_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s20_M_mass -> train.s19_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s21_O -> train.s21_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s21_M_mass -> train.s20_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s22_O -> train.s22_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s22_M_mass -> train.s21_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s23_O -> train.s23_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s23_M_mass -> train.s22_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s24_O -> train.s24_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s24_M_mass -> train.s23_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s25_O -> train.s25_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s25_M_mass -> train.s24_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s26_O -> train.s26_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s26_M_mass -> train.s25_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s27_O -> train.s27_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s27_M_mass -> train.s26_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s28_O -> train.s28_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s28_M_mass -> train.s27_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s29_O -> train.s29_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s29_M_mass -> train.s28_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s30_O -> train.s30_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s30_M_mass -> train.s29_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s31_O -> train.s31_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s31_M_mass -> train.s30_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s32_O -> train.s32_M_mass { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.s32_M_mass -> train.s31_O { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+
+# ferries: the loaded slug to the strip, the barren slug home, off-spec back to the feed
+train.s01_O -> train.f1_mass: "transfer() PULLS one slug's share (O(1) has no consumer — the ferry polls); departs the moment the pull lands" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.f1_mass -> train.strip_mass: "dump iff strip.mass.waste ≤ 3.0+ε (≤ 1 buffered slug)" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.strip_org -> train.f2_mass: "PULL one slug's share iff org.waste ≥ 3.0−ε && the hold is empty" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+train.f2_mass -> train.s32_O: "dump iff O(32) is EMPTY" { style: { stroke: "#c65d1b", "stroke-dash": 4 } }
+
+# product / recycle branches (the strip pushes `out` at every tick, state-independently)
+train.strip_out -> train.prod_mass: "T_MOVE every tick iff !recycle_batch" { style: { stroke: "#1f7a3d", "stroke-width": 2 } }
+train.strip_out -> train.f3_mass: "T_MOVE every tick iff recycle_batch: (Pr+Nd+Dy)/Σ < 0.995·Σ" { style: { stroke: "#c01c28" } }
+train.f3_mass -> train.s13_L: "departs iff ≥ 0.25 t aboard; dump iff the whole hold fits L(13) cap 9.0 t" { style: { stroke: "#c01c28" } }
+
+# the exchange — the only selectivity, inside every mixer (labeled once, on SX 02)
+train.s02_M_wip -> train.s02_M_mass: "sx_exchange() between wip (the aq charge) and mass (the sponge slug):\nφe = De·W_org/(Wa + De·W_org) · o* = (a+o)·φe · o' = o + E·(o*−o)\nE = 1.0; D·0.2 = (.2,.64,1.72,1.98,20)" { style: { stroke: "#7a3fa8", "stroke-width": 2 } }
+
+# strip internals (one composite node)
+train.strip_mass -> train.strip_wip: "IDLE: waste ≥ 3.0−ε → take = tons·(3.0/waste) (one slug's share of the ≤ 2-slug buffer); Tri(1.5,2,3) h" { style: { stroke: "#7a3fa8" } }
+train.strip_wip -> train.strip_out: "FINISH: elem[0..4] → out (D ≈ 0 — strong acid)" { style: { stroke: "#7a3fa8" } }
+train.strip_wip -> train.strip_org: "org.waste += wip.waste (the barren slug joins any waiting one); polls 5 min while org.waste > 6.0+ε" { style: { stroke: "#7a3fa8" } }
+
+fsm: "N_SX_FERRY — the exact 4-state cycle (ferries 111 / 112 / 113)" {
+  style: { fill: "#fbfbfb"; stroke: "#666666" }
+  a1: "FERRY_AT_SRC" { style.fill: "#ffffff" }
+  a2: "FERRY_TO_DST" { style.fill: "#ffffff" }
+  a3: "FERRY_AT_DST" { style.fill: "#ffffff" }
+  a4: "FERRY_TO_SRC" { style.fill: "#ffffff" }
+  a1 -> a2: "AT_SRC: loaded/barren PULL one slug's share of the source buffer (W_ORG/waste slice; waits for a whole slug: waste ≥ 3.0−ε && hold empty);\nrecycle departs iff mass ≥ 0.25 t (T_MOVE|T_STATE|T_TICK; next_tick = now + τ)"
+  a2 -> a3: "tick(): flip"
+  a3 -> a4: "AT_DST: dump iff gate ok (same flags; next_tick = now + τ)"
+  a4 -> a1: "tick(): flip"
+  note: "dump gates — 111: strip.mass.waste ≤ 3.0+ε · 112: O(32) EMPTY · 113: the whole hold fits L(13) cap 9.0 t\nblocked dump → retry at the next event; the blocking party always self-schedules" { shape: text }
+}
+
+doc: "tick(N_SX_STAGE) — the exact code path, IDENTICAL in all 32 mixers (ids 16, 19, …, 109)\nIDLE → contact iff BOTH inputs present: liquor tank ≥ 0.25 t AND sponge tank ≥ one slug (waste ≥ 3.0−ε)\n→ charge: PULL min(tons, 3.0) t liquor → wip, plus ONE slug's share of the sponge tank (tons·(3.0/waste)) → mass; sx_settled = false\n→ S_FINISH, timer = llround(max(take_reo/rate, 1.0 h)); rate ~ Tri(0.7, 0.9, 1.2) t REO/h\nhazard while running: Exp(TBF) < dur → S_DOWN (blobs held, NOTHING passes), ttr = 24 h·exp(0.5·N(0,1));\nrepair → first cycle at E/2 (sx_reequil); kill hook: --kill-stage N --kill-at d [--repair-at d] forces S_DOWN\nDRAINS at every tick once settled: wip → next liquor tank (raffinate for M 32), clamped partial, retried while blocked;\n  mass → the previous sponge tank WHOLE, never blocked (stage 1: into its own O, where ferry 111 waits)\nSURGE RELIEF (IDLE): liquor tank FULL && no sponge → pull it → wip, transit 1.0 h → next tank, NO exchange\n  (keeps the counter-current streams from wedging head-to-tail; throttles the front end through the PLS belt)\ntick(N_SX_PUMP · id 116): every 6 h — empty → create one 3.0 t carrier slug; push ALL → L(1); re-arm (a full tank just keeps the slug)\nEngine facts (enact_transaction) + constants\nT_MOVE enacts a proportional slice of src clamped to dst.max_tons; no room → the transaction stays queued (retried)\nWake-up: on every T_MOVE, if dst/src next_tick ≤ now → next_tick = now + 5 min (excluded: N_TRUCK/N_CONVEYOR/N_PIPE, and N_SX_FERRY as src)\nconsumer links: a delivery into L/O wakes its mixer — O(1) has none (ferry 111 polls it); the pump's push wakes L(1)'s consumer\nConstants: D = (1, 3.2, 8.6, 9.9, 100)·0.2 · E = 1.0 · W_ORG = 3.0 t · A_MAX = 3.0 t · AQ_CAP 9.0 t · A_MIN 0.25 t\nL(1) cap 3.0 t (one pump pulse) · pump 3.0 t / 6 h · strip Tri(1.5, 2, 3) h · ferries τ = 1 / 1.5 / 2 h · recycle ferry cap 2.0 t\nPURITY_TARGET 0.995 · TBF Exp(45 d) · TTR LogNorm(24 h, σ 0.5) · solvent loop = 48 slugs × 3.0 t (1 per O + 1 extra for SX 17–32)\n117 nodes: ids 0–13 upstream · train 14–109 (L = 14+3i, O = 15+3i, M = 16+3i) · strip 110 · ferries 111–113 · raffinate 114 · product 115 · pump 116\nFlags: --stages N --feed-stage F --purity P --kill-stage --kill-at --repair-at --tbf --ttr --seed --end --no-recycle --csv" {
+  style: { fill: "#fbfbfb"; stroke: "#666666" }
+}

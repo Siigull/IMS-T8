@@ -89,6 +89,10 @@ static const char* trace_default_name(E_Node_Type t) {
         case N_FLOTATION:         return "Flotation";
         case N_DIGEST:            return "Acid digest";
         case N_TAILINGS:          return "Tailings";
+        case N_SX_STAGE:           return "SX mixer";
+        case N_SX_STRIP:           return "SX strip";
+        case N_SX_FERRY:           return "SX ferry";
+        case N_SX_PUMP:            return "Scrub pump";
         default:                  return "?";
     }
 }
@@ -101,7 +105,7 @@ static b32 trace_open(const char* path) {
 
     snprintf(trace_path, sizeof(trace_path), "%s", path);
 
-    assert(g_node_count + 1 <= TRACE_MAX_NODES, "Too many nodes for the trace (max 64).");
+    assert(g_node_count + 1 <= TRACE_MAX_NODES, "Too many nodes for the trace (max 128).");
 
     trace_file = gzopen(path, "wb");
     if (trace_file == NULL) {
@@ -140,7 +144,8 @@ static b32 trace_open(const char* path) {
                              : (tn->type == N_MINER || tn->type == N_TRUCK)   ? tn->mass.max_tons
                              : tn->out.max_tons;
         }
-        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR || g_nodes[i].type == N_PIPE) ? MAX_BELT_CELLS : 0;
+        ni.belt_cells    = (g_nodes[i].type == N_CONVEYOR || g_nodes[i].type == N_PIPE) ? MAX_BELT_CELLS
+                         : (g_nodes[i].type == N_SX_STAGE || g_nodes[i].type == N_SX_STRIP) ? 1 : 0; // the organic stock
         if (trace_names[i][0] == 0) snprintf(trace_names[i], 32, "%s", trace_default_name(g_nodes[i].type));
         snprintf(ni.name, 32, "%.31s", trace_names[i]);
         gzwrite(trace_file, &ni, sizeof(ni));
@@ -167,7 +172,7 @@ static b32 trace_open(const char* path) {
 // Log one settled tick: everything that changed since the previous logged
 // tick, for every node. `ticked_mask` = bitmask of nodes whose tick() body
 // actually ran at g_w.time (the viewer shows it as node activity).
-static void trace_tick(u64 ticked_mask) {
+static void trace_tick(u64 ticked0, u64 ticked1) {
     if (trace_file == NULL) return;
 
     // The first tick ever logged is forced full so the reader gets a
@@ -178,9 +183,11 @@ static void trace_tick(u64 ticked_mask) {
 
     i64 header_pos = trace_buf_len;
     TraceTickHeader th = {};
-    th.time        = g_w.time;
-    th.ticked_mask = ticked_mask;
-    th.dirty_mask  = 0;
+    th.time         = g_w.time;
+    th.ticked_mask[0] = ticked0;
+    th.ticked_mask[1] = ticked1;
+    th.dirty_mask[0]  = 0;
+    th.dirty_mask[1]  = 0;
     trace_put(&th, sizeof(th));
 
     for (int i = 0; i <= g_node_count; i++) {
@@ -206,10 +213,16 @@ static void trace_tick(u64 ticked_mask) {
 
         if (!is_additive) {
             T_Node* n = &g_nodes[i];
-            for (int c = 0; c < MAX_BELT_CELLS; c++) {
+            // Belt-cell slots carry the node's extra stocks: conveyors/pipes log
+            // their cells; SX mixers and the strip log `org` (the organic stock:
+            // the slug in contact / the barren bank) in the first cell's slots.
+            int ncells = (n->type == N_CONVEYOR || n->type == N_PIPE) ? MAX_BELT_CELLS
+                       : (n->type == N_SX_STRIP) ? 1 : 0;
+            for (int c = 0; c < ncells; c++) {
+                const T_Mass* src = (ncells == MAX_BELT_CELLS) ? &n->belt[c] : &n->org;
                 for (int e = 0; e < N_ELEMS; e++)
-                    cur.mass[18 + c*6 + e] = (float)n->belt[c].elem[e];
-                cur.mass[18 + c*6 + N_ELEMS] = (float)n->belt[c].waste;
+                    cur.mass[18 + c*6 + e] = (float)src->elem[e];
+                cur.mass[18 + c*6 + N_ELEMS] = (float)src->waste;
             }
             cur.mass[54] = (float)n->chem_mass.chem;
             if (n->type == N_PIPE)
@@ -256,7 +269,7 @@ static void trace_tick(u64 ticked_mask) {
 
         if (sc_mask == 0 && ms_mask == 0) continue; // node unchanged
 
-        ((TraceTickHeader*)(trace_buf + header_pos))->dirty_mask |= 1ull << i;
+        ((TraceTickHeader*)(trace_buf + header_pos))->dirty_mask[i >> 6] |= 1ull << (i & 63);
 
         trace_put(&sc_mask, 4);
         trace_put(&ms_mask, 8);

@@ -21,7 +21,7 @@ print(f"version={version} elems={names} nodes={node_count} t_end_day={t_end_hdr/
 
 nodes = []
 for i in range(node_count):
-    ntype, inp, outp = take("<Iqq")  # u32 + i64 + i64
+    ntype, inp, outp, waste_out, chem_in = take("<Iqqqq")  # u32 + 4×i64 (v3 links)
     cap, = take("<d")
     belt_cells, = take("<i")
     name = take("<32s")[0].rstrip(b"\0").decode()
@@ -29,7 +29,7 @@ for i in range(node_count):
     print(f"  [{i}] {name:20s} type={ntype:3d} in={inp} out={outp} cap={cap:.0f} belt={belt_cells}")
 
 # state per node
-S = [dict(mass=[0.0]*6, wip=[0.0]*6, out=[0.0]*6, belt=[0.0]*36, chem=0.0,
+S = [dict(mass=[0.0]*6, wip=[0.0]*6, out=[0.0]*6, belt=[0.0]*36, chem=0.0, belt_chem=[0.0]*6,
           next_tick=0, belt_head=0, proc=0, truck=0, conv=0, cars=0, burned=0.0,
           b_scrum=0.0, l_scrum=0, disrupt=-1, flow_in=0.0, flow_out=0.0) for _ in range(node_count)]
 
@@ -45,12 +45,13 @@ last_time = 0
 t_first = t_last = None
 try:
     while pos < len(raw):
-        time, ticked, dirty = take("<qqQ")
+        time, ticked0, ticked1, dirty0, dirty1 = take("<q4Q")  # v4: two mask words
         nticks += 1
         t_first = time if t_first is None else t_first
         last_time = time
+        dirty = (dirty0, dirty1)
         for i in range(node_count):
-            if not (dirty >> i) & 1: continue
+            if not (dirty[i >> 6] >> (i & 63)) & 1: continue
             smask, = take("<I")
             mmask, = take("<Q")
             st = S[i]
@@ -66,10 +67,11 @@ try:
             if smask & (1<<9): st["belt_head"], = take("<i")
             if smask & (1<<10): st["flow_in"], = take("<f")
             if smask & (1<<11): st["flow_out"], = take("<f")
-            for s in range(55):
+            for s in range(61):   # TRACE_MASS_SLOTS — incl. pipe belt_chem 55..60
                 if mmask & (1<<s):
                     v, = take("<f")
                     if s == 54: st["chem"] = v
+                    elif s >= 55: st["belt_chem"][s-55] = v
                     else:
                         arr, idx = slot(st, s)
                         arr[idx] = v
