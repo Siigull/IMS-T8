@@ -19,6 +19,7 @@
 #include <cstdlib>
 #include <random>
 #include <iostream>
+#include <iomanip>
 #include <algorithm>
 #include <cstring>
 
@@ -374,6 +375,8 @@ enum E_Node_Type : u64 {
     N_FLOTATION,
     N_DIGEST,
     N_TAILINGS,     // passive sink: the dam (never scheduled)
+
+    N_COUNT,
 };
 
 enum E_Processor_State : u64 {
@@ -1351,6 +1354,102 @@ i64 get_closest_node_tick() {
     return best;
 }
 
+void log_report() {
+    std::cout << "day " << g_w.time / DAY << "\n";
+
+    std::ios::fmtflags  f = std::cout.flags();
+    std::streamsize     p = std::cout.precision();
+    std::cout << std::fixed << std::setprecision(1) << std::left;
+
+    int type_count[N_COUNT] = {};
+
+    auto label = [](char* buf, size_t size, const char* name, int idx) {
+        snprintf(buf, size, "%s%d", name, idx);
+    };
+
+    for (int i = 0; i < g_node_count; i++) {
+        T_Node* n = &g_nodes[i];
+        int     idx = type_count[n->type]++;
+        char    name[16];
+
+        switch (n->type) {
+            case N_MINER:
+            {
+                label(name, sizeof(name), "mine", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
+            } break;
+
+            case N_TRUCK:
+            {
+                label(name, sizeof(name), "truck", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
+            } break;
+
+            case N_CRUSHER:
+            {
+                label(name, sizeof(name), "crush", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "/" << n->out.tons() << "\n";
+            } break;
+
+            case N_CONVEYOR:
+            {
+                double belt_tons = 0;
+                for (int c = 0; c < n->belt_size; c++) belt_tons += n->belt[c].tons();
+
+                label(name, sizeof(name), "belt", idx);
+                std::cout << "  " << std::setw(7) << name << belt_tons << "\n";
+            } break;
+
+            case N_PIPE:
+            {
+                double pipe_tons = 0;
+                for (int c = 0; c < n->belt_size; c++) pipe_tons += n->belt_chem[c].tons();
+
+                label(name, sizeof(name), "pipe", idx);
+                std::cout << "  " << std::setw(7) << name << pipe_tons << "\n";
+            } break;
+
+            case N_FLOTATION:
+            {
+                label(name, sizeof(name), "flot", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "/" << n->out.tons() << "\n";
+            } break;
+
+            case N_DIGEST:
+            {
+                label(name, sizeof(name), "dig", idx);
+                std::cout << "  " << std::setw(7) << name << n->wip.tons() << "/" << n->out.tons()
+                          << "  acid " << n->chem_mass.tons() << "\n";
+            } break;
+
+            case N_TAILINGS:
+            {
+                label(name, sizeof(name), "tail", idx);
+                std::cout << "  " << std::setw(7) << name << n->mass.tons() << "\n";
+            } break;
+
+            case N_CHEM_SRC:
+            {
+                label(name, sizeof(name), "acid", idx);
+                std::cout << "  " << std::setw(7) << name << n->chem_mass.tons()
+                          << "t " << n->chem_cars << "c\n";
+            } break;
+
+            default:
+            {
+                // Logic-only nodes (scrum, disruption clock) hold no stock.
+                type_count[n->type]--; // Don't burn a label index on them.
+            } break;
+        }
+    }
+
+    // Additives live in a global blob, outside the node list.
+    std::cout << "  " << std::setw(7) << "add" << g_additives.tons() << "\n";
+
+    std::cout.flags(f);
+    std::cout.precision(p);
+}
+
 int main(int argc, char** argv) {
     // miner -> truck ─> crusher -> belt ─> flotation -> rejects ─> dam
     T_Node* miner = init_node(N_MINER);
@@ -1458,21 +1557,12 @@ int main(int argc, char** argv) {
         // State after everything settled — this is what the viewer sees.
         trace_tick(ticked_mask);
 
-        // // TODO(Sigull): This needs to be done better.
-        // if (g_w.time >= next_report) {
-        //     next_report += 30 * DAY;
-        //     std::cout << "day " << g_w.time / DAY
-        //               << "  pad "    << miner->mass.tons()
-        //               << "  crush "  << crusher->mass.tons() << "/" << crusher->out.tons()
-        //               << "  belt "   << [belt]{ double s = 0; for (int i = 0; i < BELT_CELLS; i++) s += belt->belt[i].tons(); return s; }()
-        //               << "  flot "   << flot->mass.tons() << "/" << flot->out.tons()
-        //               << "  dam "    << dam->mass.tons()
-        //               << "  dig "    << digest->wip.tons() << "/" << digest->out.tons()
-        //               << "  pond "   << pond->mass.tons()
-        //               << "  acid "   << chem->chem_mass.tons() << "t " << chem->chem_cars << "c"
-        //               << "  add "    << g_additives.tons()
-        //               << "\n";
-        // }
+        // TODO(Sigull): This needs to be done better.
+        if (g_w.time >= next_report) {
+            next_report += 30 * DAY;
+
+            log_report();
+        }
     }
 
     trace_close();
