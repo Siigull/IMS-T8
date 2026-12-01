@@ -1251,7 +1251,7 @@ class ChemDisruption : public BaseProcess {
 
 
 //////////////////////////////////////////////////////////////////////////////
-// Zone-3 layout: each stage is a liquor tank L(i), a sponge tank O(i) and a
+// Zone-3 layout
 //////////////////////////////////////////////////////////////////////////////
 // Zone2 :                        Zone 3                              : Zone 4  
 //       :                                                            : 
@@ -1288,13 +1288,9 @@ class ChemDisruption : public BaseProcess {
 //       :  SX_N => at time of writing 32                             :                
 //
 
-constexpr int MAX_STAGES = 160; // priorities P_STAGE_BASE - i stay in signed char
-
-// The zone-3 tanks, heap blobs chain-wired in main(): g_liq[s]/g_spg[s] are
-// stage s+1's liquor/sponge tank (the report indexes them). The phases are
-// aliases of T_Mass (see the typedef above) — elem + carrier in `waste`.
-static std::vector<T_Liquor*> g_liq; // liquor tanks L(i)
-static std::vector<T_Sponge*> g_spg; // sponge tanks O(i)
+constexpr int MAX_STAGES = 160;
+static std::vector<T_Liquor*> g_liq; // liquor tanks for M(i)
+static std::vector<T_Sponge*> g_spg; // sponge tanks for M(i)
 
 class SxStage;
 class SxStrip;
@@ -1332,13 +1328,8 @@ class ScrapLoop*        g_scraploop; // Zone 5: swarf dissolution -> liquor
 static std::vector<class SinterFurnace*> g_sinters; // Zone 5: vacuum sinter + anneal
 static std::vector<class ReductFurnace*> g_furnaces;
 
-//////////////////////////////////////////////////////////////////////////////
-// SX ferry — timer+move pipes with τ > 0 (spec §3.1). Ferries are the only
-// movers of whole organic slugs around the closed solvent loop:
-//   loaded  : pulls stage 1's org_out, dumps into the strip's loaded buffer
-//   barren  : pulls the strip's barren out, dumps into stage N's org_in
-//   recycle : off-spec liquor pushed by the strip, dumps into stage F's aq_in
-//////////////////////////////////////////////////////////////////////////////
+// Only movers of organic slugs
+// Mixers share directly
 class SxFerry : public BaseProcess {
   public:
     enum E_State { FERRY_AT_SRC, FERRY_TO_DST, FERRY_AT_DST, FERRY_TO_SRC };
@@ -1364,21 +1355,24 @@ class SxFerry : public BaseProcess {
         for (;;) switch (state) {
         case FERRY_AT_SRC:
             if (kind == FERRY_RECYCLE) {
-                // The strip pushes off-spec liquor into our hold; depart once
-                // loaded (the strip's own drains generate the cargo).
+                
                 if (hold.tons() >= SX_RECYCLE_MIN_LOAD) {
                     state = FERRY_TO_DST;
                     Wait(tau);
+
                 } else {
                     Wait(POLL);
                 }
+
                 break;
             }
 
-            // Pull one whole slug from the source buffer (loaded: stage 1's
-            // sponge tank, barren: the strip's barren bank) and depart the
-            // moment the pull lands. A partial source blob is never pulled:
-            // the ≥ W_ORG gate waits for a whole slug.
+            // Pull one whole slug from the source buffer and depart the moment the pull lands.
+            //   (loaded: stage 1's sponge tank, barren: the strip's barren bank) 
+            //
+            // A partial source blob is never pulled:
+            //   the ≥ W_ORG gate waits for a whole slug.
+            //
             if (src_blob->waste >= SX_W_ORG - SX_EPS && hold.waste <= SX_EPS) {
                 double one = src_blob->tons() * (SX_W_ORG / src_blob->waste);
                 mass_move(*src_blob, hold, one);
@@ -1395,20 +1389,30 @@ class SxFerry : public BaseProcess {
             break;
 
         case FERRY_TO_DST:
+            // Arrival, instantly move.
             state = FERRY_AT_DST;
-            break; // arrival — act this instant
+            break;
 
         case FERRY_AT_DST: {
-            // Dump gates (these buffers' only writer is this ferry, so the
-            // gate cannot go stale between check and move):
-            //   loaded:  the strip's loaded buffer holds ≤ 1 buffered slug
-            //   barren: stage N's org_in must be empty
-            //   recycle: the whole off-spec batch must fit stage F's aq_in
+            // Dump gates (only writer is this ferry, so the
+            // gate cannot go stale between check and move)
             bool room = false;
-            if      (kind == FERRY_LOADED)  room = dst_blob->waste <= SX_W_ORG + SX_EPS;
-            else if (kind == FERRY_BARREN)  room = dst_blob->tons() <= SX_EPS;
-            else                            room = dst_blob->tons() + hold.tons()
-                                                 <= dst_blob->max_tons;
+            
+            if (kind == FERRY_LOADED)  {
+                room = dst_blob->waste <= SX_W_ORG + SX_EPS;
+            
+            } else if (kind == FERRY_BARREN) { 
+                room = dst_blob->tons() <= SX_EPS;
+
+            } else if (kind == FERRY_RECYCLE) {
+                room = dst_blob->tons() + hold.tons() <= dst_blob->max_tons;
+            
+            } else {
+                Print("Panik Ferry type.");
+                Abort();
+            }
+
+            // Has room at dst && has at least one slug.
             if (room && hold.tons() > SX_EPS) {
                 mass_move(hold, *dst_blob, hold.tons());
                 
@@ -1418,8 +1422,9 @@ class SxFerry : public BaseProcess {
 
                 state = FERRY_TO_SRC;
                 Wait(tau);
+
             } else {
-                Wait(POLL); // blocked → retry; the blocking party self-schedules
+                Wait(POLL);
             }
             break;
         }
@@ -1431,35 +1436,34 @@ class SxFerry : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// SX stage mixer — one contact cycle of a mixer-settler bank.
-// States: S_IDLE (starved, polls), S_FINISH (in contact / settled, draining),
-// S_DOWN (failed or killed: blobs held, nothing passes — state, not rewiring).
-//////////////////////////////////////////////////////////////////////////////
+// Combines liquor and sponge. Let's them settle and 
+// sends seperated out.
 class SxStage : public BaseProcess {
   public:
     enum E_State { S_IDLE, S_FINISH, S_DOWN };
     const T_Config& cfg; // experiment knobs: stage TBF/TTR, kill repair date
-    T_Liquor wip;  // the liquor charge: in contact, then settled
-    T_Sponge mass; // the sponge slug: in contact, then settled
+    T_Liquor wip;        // the liquor charge: in contact, then settled
+    T_Sponge mass;       // the sponge slug: in contact, then settled
     E_State state = S_IDLE;
     E_State prev_state = S_IDLE; // state to resume after a kill DOWN
-    bool sx_reequil = false;     // first cycle after repair runs at E/2
-    bool sx_transit  = false;    // liquor transiting without solvent — no exchange
-    bool sx_settled  = false;    // contact done, settled material waiting to drain
-    bool killed      = false;    // set by StageKiller (experiment E2)
+    bool sx_reequil = false; // first cycle after repair runs at E/2
+    bool sx_transit = false; // liquor transiting without solvent — no exchange
+    bool sx_settled = false; // contact done, settled material waiting to drain
+    bool killed     = false; // set by StageKiller, for experiment
 
-    T_Liquor* input_liquor;  // our liquor tank L(i)
-    T_Liquor* output_liquor; // settled liquor destination: L(i+1), or the raffinate
-    T_Sponge* input_sponge;  // our sponge tank O(i)
-    T_Sponge* output_sponge; // settled sponge destination: O(i-1); stage 1 -> own tank
+    T_Liquor* input_liquor;
+    T_Liquor* output_liquor;
+    T_Sponge* input_sponge;
+    T_Sponge* output_sponge;
 
-    Facility* fac;         // utilization meter (bank busy or broken)
+    Facility* fac; // Stats
 
     SxStage(int i, const T_Config& c,
             T_Liquor* liq_in, T_Sponge* spg_in,
             T_Liquor* liq_out, T_Sponge* spg_out) : cfg(c) {
+
         Priority = (Entity::Priority_t)(P_STAGE_BASE - i);
+
         input_liquor  = liq_in;
         input_sponge  = spg_in;
         output_liquor = liq_out;
@@ -1472,58 +1476,51 @@ class SxStage : public BaseProcess {
 
     void Behavior() {
         for (;;) {
-            // Experiment hook (spec §3.5 / §5-E2): a kill lands here — the
-            // killer pulls us out of any Wait by external Activate(), which is
-            // exactly the old engine's next_tick replacement. A stage already
-            // DOWN keeps its own repair clock (the killer checks first).
+            // Experiment killed.
             if (killed && state != S_DOWN) {
                 killed = false;
                 prev_state = state;
                 state = S_DOWN;
+
                 if (cfg.sx_repair_at_d > 0.0) {
                     double at = cfg.sx_repair_at_d * DAY;
-                    if (at > Time) Wait(at - Time);
+                    if (at > Time) {
+                        Wait(at - Time);
+                    }
+
                 } else {
-                    Passivate(); // killed without a repair date: never runs again
+                    Passivate(); // Without repair date
                 }
-                continue; // falls into the repair path below
+
+                continue; // repair path below
             }
 
             if (state == S_DOWN) {
                 // Repair, re-equilibration penalty. If the interrupted cycle
-                // was a real contact, it is re-worked from scratch (the
-                // material was pulled but never exchanged — it is still held
-                // in wip/mass).
+                // was a real contact, it is re-worked from scratch.
                 sx_reequil = true;
+
                 if (prev_state == S_FINISH) {
                     double rate = Triag(SX_RATE_MID, SX_RATE_MIN, SX_RATE_MAX);
                     double dur = std::max(wip.reo() / rate, SX_MIN_CONTACT_H) * HOUR;
                     state = S_FINISH;
                     Wait(dur);
+
                 } else {
                     state = S_IDLE;
                     Wait(POLL);
                 }
+                
                 continue;
             }
 
             if (state == S_FINISH) {
-                if (sx_settled) {
-                    // Output drains — settled material only. The in-contact
-                    // charge is protected: nothing leaves the mixer before
-                    // sx_settled. Liquor: clamped partials into the next
-                    // liquor tank (the LAST mixer's link is the raffinate).
+                if (sx_settled) {                    
                     mass_move(wip, *output_liquor, wip.tons());
-                    // Sponge: the settled slug, WHOLE, blended into the sponge
-                    // tank — never blocked: the tank is a multi-slug buffer and
-                    // the consumer pulls one slug's share of the blend.
                     mass_move(mass, *output_sponge, mass.tons());
+                    
                 } else {
-                    // The contact finished at this wake: run the exchange ONCE —
-                    // the settled results then wait right here until both
-                    // destinations take them (the tanks are the buffers; the
-                    // mixer holds nothing back). Transit liquor skips the map —
-                    // there was no contact.
+                    // Wait until both destination take them.
                     if (!sx_transit) {
                         double E_eff = sx_reequil ? 0.5 * SX_E : SX_E;
                         sx_reequil = false;
@@ -1531,61 +1528,62 @@ class SxStage : public BaseProcess {
                     }
                     sx_settled = true;
                 }
+
                 // Overflow relief: while this mixer holds a settled batch it
                 // cannot ship, a FULL liquor tank bypasses forward tank-to-tank —
                 // the liquor chain keeps its drain path even when blocked.
-                if (input_liquor->tons() >= input_liquor->max_tons - SX_EPS)
+                if (input_liquor->tons() >= input_liquor->max_tons - SX_EPS) {
                     mass_move(*input_liquor, *output_liquor, SX_A_MAX);
-                // Both settled streams gone → back to idle; otherwise keep polling.
+                }
+
+                // Both settled streams gone → IDLE. Otherwise keep polling.
                 if (wip.tons() <= SX_EPS && mass.tons() <= SX_EPS) {
                     sx_settled = false;
                     sx_transit = false;
                     state = S_IDLE;
                     fac->Release(this);
                 }
+
                 Wait(POLL);
                 continue;
             }
 
-            // S_IDLE: start a cycle when both inputs are present; while they
-            // are not, the surge relief below keeps a full liquor tank moving
-            // and everything else sleeps until a delivery lands.
+            // S_IDLE: start a cycle when both inputs are present. While they
+            // are not, the surge relief below keeps a full liquor tank moving.
             T_Mass* lt = input_liquor;
             T_Mass* st = input_sponge;
-            bool have_aq   = lt->tons() >= SX_A_MIN;
+            bool have_liq  = lt->tons() >= SX_A_MIN;
             bool have_slug = st->waste >= SX_W_ORG - SX_EPS;
 
-            if (have_aq && have_slug) {
-                // A real contact — the phases stay in separate stocks: wip
-                // holds the liquor, mass the sponge; the map never sees them
-                // blended. The aq charge: up to A_MAX tons of liquor pulled
-                // from our tank — one pulse per contact, never a merged
-                // double-charge (that would halve the contact rate and dilute
-                // the exchange's phase ratio). Carrier tons ride along.
+            // Can mix.
+            if (have_liq && have_slug) {
                 double m_t = lt->tons();
                 double take = std::min(m_t, SX_A_MAX);
-                double take_reo = take * (lt->reo() / m_t); // proportional slice (pre-move composition)
+                double take_reo = take * (lt->reo() / m_t);
+
                 mass_move(*lt, wip, take);
-                {   // pull ONE slug's share of our sponge tank (the tank may
-                    // hold several — a proportional slice is exactly one slug)
-                    double st_t = st->tons(), st_w = st->waste;
+
+                {   // pull exactly ONE slug's share of our sponge tank.
+                    double st_t = st->tons();
+                    double st_w = st->waste;
+
                     mass_move(*st, mass, st_t * (SX_W_ORG / st_w));
                 }
+
                 sx_settled = false;
                 fac->Seize(this);
 
                 double rate = Triag(SX_RATE_MID, SX_RATE_MIN, SX_RATE_MAX);
                 double dur = std::max(take_reo / rate, SX_MIN_CONTACT_H) * HOUR;
 
-                // Failures strike while running (§3.5): memoryless hazard
-                // integrated over exactly this cycle — draw Exp(TBF), compare
-                // to the duration. The contact freezes (mixers hold liquor).
+                // What if failure
                 double tbf = Exponential(cfg.sx_tbf_d * DAY);
                 if (tbf < dur) {
                     double ttr = cfg.sx_ttr_h * HOUR * Logar(0.0, SX_TTR_SIGMA);
                     prev_state = S_FINISH;
                     state = S_DOWN;
                     Wait(ttr);
+
                 } else {
                     state = S_FINISH;
                     Wait(dur);
@@ -1593,45 +1591,41 @@ class SxStage : public BaseProcess {
                 continue;
 
             } else if (lt->tons() >= lt->max_tons - SX_EPS) {
-                // Surge relief: no sponge here right now AND our liquor tank is
-                // full — the liquor spills forward with a residence delay, no
-                // exchange (nothing to exchange with). Waiting for the sponge
-                // when there is tank room is the point: the liquor stream must
-                // not outrun the sponge loop, or un-contacted feed bypasses
-                // the train into the raffinate. The full-tank relief keeps the
-                // counter-current streams from wedging head-to-tail and
-                // throttles the front end through the PLS belt.
+                // Surge relief: the liquor spills forward.
+                // Waiting for the sponge when there is tank room: the liquor stream must
+                // not outrun the sponge loop.
                 mass_move(*lt, wip, SX_A_MAX);
                 sx_transit = true;
                 state = S_FINISH;
                 fac->Seize(this);
-                Wait(SX_MIN_CONTACT_H * HOUR); // day-unit model time: the 1.0 is hours
+                Wait(SX_MIN_CONTACT_H * HOUR); // 1 * 1h at time of writing
                 continue;
             }
-            // else: sleep — deliveries into our tanks wake us via the poll.
+
             Wait(POLL);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// SX strip — batch server: empties loaded organic into product liquor.
-// The strip is one more contact with D ≈ 0 (strong acid): every ton the slug
-// carried reports to the product liquor, the barren slug leaves clean and
-// returns to stage N. Purity gate on the BATCH (§3.4).
-//////////////////////////////////////////////////////////////////////////////
+// Takes from M(1)
+// Main path -> returns product, the leftovers sent to M(N)
+// Low quality product -> recycled into M(feed), leftovers to M(N)
 class SxStrip : public BaseProcess {
   public:
     enum E_State { S_IDLE, S_FINISH };
-    const T_Config& cfg; // experiment knobs: purity target, recycle routing
-    FILE* csv;            // optional experiment log (B records)
-    double recycled = 0;  // cumulative off-spec tons sent back to stage F
-    T_Mass* product;       // on-spec liquor sink, linked at startup (was g_product)
-    T_Mass* recycle_hold;  // off-spec push target: the recycle ferry's hold
-    T_Sponge mass; // loaded-slug buffer (ferry1 dumps here, ≤ 2 slugs)
-    T_Liquor wip;  // in-contact aqueous
+    const T_Config& cfg;  // experiment knobs: purity target, recycle routing
+    FILE* csv;            // experiment log
+    double recycled = 0;  // cumulative recycled tons
+
+    T_Mass* product;      // output
+    T_Mass* recycle_hold; // waiting to recycle
+
+    T_Sponge mass; // input
+    
+    T_Liquor wip;  // mid splitting
     T_Liquor out;  // product liquor, drained per batch
-    T_Sponge org;  // barren-slug bank (≤ 2, pipelined batches)
+    T_Sponge org;  // out to M(N)
+
     E_State state = S_IDLE;
     bool recycle_batch = false; // current batch failed the purity gate
     
@@ -1653,30 +1647,21 @@ class SxStrip : public BaseProcess {
 
     void Behavior() {
         for (;;) {
-            // Product push (state-independent, retried at every wake): on-spec
-            // liquor to the didymium store, off-spec back into the train's
-            // feed buffer (the recycle ferry's hold, clamped by its capacity).
+            
+            // Move either to product or recycle.
             if (out.tons() > SX_EPS) {
                 T_Mass& dst = recycle_batch ? *recycle_hold : *product;
                 mass_move(out, dst, out.tons());
             }
 
             if (state == S_FINISH) {
-                // Batch timer fired. DONE_BLOCKED while TWO barren slugs already
-                // wait for the barren ferry — serializing them is what caps the
-                // whole solvent loop's flux.
+                // Waiting for org (barren out) to free up. 
                 if (org.waste > SX_W_ORG + SX_EPS) { 
                     Wait(POLL); 
                     continue; 
                 }
 
-                // DONE_BLOCKED while the product tank (Zone 4's capped g_product)
-                // and our holding volume cannot take this batch — the finished
-                // batch waits in wip (product AND barren slug held together, the
-                // digest PLS-gate precedent). With Zone 4 absent the product tank
-                // is unbounded and this gate never binds — Zone-3 behavior is
-                // unchanged; with Zone 4 slow, the strip stops, the loaded buffer
-                // fills, and the whole solvent loop backs up.
+                // Product blocking
                 double sum = wip.reo();
                 if (out.tons() + sum > out.max_tons) { 
                     Wait(POLL); 
@@ -1685,26 +1670,28 @@ class SxStrip : public BaseProcess {
 
                 // Purity gate
                 double wanted = wip.elem[2] + wip.elem[3] + wip.elem[4];
-                recycle_batch = cfg.sx_recycle_on && (sum > SX_EPS)
-                              && (wanted < cfg.sx_purity_target * sum);
+                recycle_batch = cfg.sx_recycle_on && (sum > SX_EPS) && (wanted < cfg.sx_purity_target * sum);
 
-                if (recycle_batch) recycled += sum;
+                // Logging
+                if (recycle_batch) recycled += sum; 
 
+                // Move barren and out.
                 for (int e = 0; e < N_ELEMS; e++) {
                     out.elem[e] += wip.elem[e];
                     wip.elem[e] = 0;
                 }
-                org.waste += wip.waste; // barren slug joins any waiting one
+                org.waste += wip.waste;
                 wip.waste = 0;
-                ST_BARREN.Enter(this, 1); // slug-count mirror of the bank
+                ST_BARREN.Enter(this, 1);
 
-                if (csv) print_csv(sum, wanted);
-
+                // Logging
+                if (csv) print_csv(sum, wanted); 
                 double p_stat = (sum > SX_EPS) ? wanted / sum : 1.0;
                 ST_BATCH_TONS(sum);
                 ST_BATCH_PURITY(p_stat);
                 H_BATCH_PURITY(p_stat);
 
+                // Next processing.
                 state = S_IDLE;
                 F_STRIP.Release(this);
                 Wait(POLL);
@@ -1712,7 +1699,6 @@ class SxStrip : public BaseProcess {
             }
 
             // S_IDLE: take exactly one slug's share of the buffer
-            // buffer: slugs are whole, so a W_ORG/waste fraction is one slug
             if (mass.waste < SX_W_ORG - SX_EPS) {
                 // No Slug
                 Wait(POLL);
@@ -1731,14 +1717,8 @@ class SxStrip : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Scrub pump — the train's only liquor source and its pace-setter: one clean
-// carrier slug (3 t) per period into stage 1's liquor tank (wired to hold
-// exactly one slug — a pulse passes through intact and never accumulates).
-// If the tank still holds the previous pulse, the pump keeps this one and
-// retries next period. An ordinary source: stage 1's mixer treats it like any
-// tank, so no mixer carries pump logic.
-//////////////////////////////////////////////////////////////////////////////
+// Liquor input to M(0)
+// It is simplified every tick, has enough SLUG.
 class ScrubPump : public BaseProcess {
   public:
     T_Liquor hold; // holds at most one carrier slug
@@ -1753,32 +1733,41 @@ class ScrubPump : public BaseProcess {
 
     void Behavior() {
         for (;;) {
-            if (hold.tons() <= SX_EPS) hold.waste += SX_SCRUB_SLUG;
+            if (hold.tons() <= SX_EPS) {
+                // Phyzics.
+                hold.waste += SX_SCRUB_SLUG;
+            }
+
             mass_move(hold, *stage1_tank, hold.tons());
             Wait(SX_SCRUB_PERIOD);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Stage killer — experiment hook (spec §3.5 / §5-E2): kill one stage mid-train
-// at a set time. SIMLIB has no external "interrupt a Wait" primitive except
-// re-scheduling: Activate(Time) pulls the stage process out of whatever wait
-// it is in (poll or contact), which is exactly the old engine's next_tick
-// replacement. A killed stage behaves exactly like a failed one; it repairs
-// at --repair-at (default: never).
-//////////////////////////////////////////////////////////////////////////////
+
+// Experiment kill Mixer.
 class StageKiller : public BaseProcess {
   public:
     const T_Config& cfg; // experiment knobs: kill time
     SxStage* target = nullptr;
-    StageKiller(const T_Config& c) : cfg(c) { Priority = P_KILLER; }
+
+    StageKiller(const T_Config& c) : cfg(c) { 
+        Priority = P_KILLER; 
+    }
+
     void Behavior() {
         double at = cfg.sx_kill_at_d * DAY;
-        if (at > Time) Wait(at - Time);
-        if (target->state == SxStage::S_DOWN) return; // already down: keep its own repair clock
+        if (at > Time) {
+            Wait(at - Time);
+        }
+
+        // Already down
+        if (target->state == SxStage::S_DOWN) {
+            return;
+        }
+
         target->killed = true;
-        target->Activate(Time);
+        target->Activate(Time); // Reactivate.
     }
 };
 
