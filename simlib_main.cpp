@@ -58,6 +58,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <random>
+#include <utility>
 #include <vector>
 
 typedef int64_t i64;
@@ -461,7 +462,7 @@ constexpr int    ADDITIVE_ELEM      = 4;     // Dy
 constexpr double PRODUCT_TANK_CAP = 15.0;  // t REO didymium liquor: ~2 weeks of feed
 
 // One cap per physical stock (t; sinks unbounded):
-constexpr double ROM_PAD_CAP      = 500.0; // t, ROM pad ≈ 2 days of mining (throttle target 150)
+constexpr double ROM_PAD_CAP      = 2000.0; // t, ROM pad ≈ 2 days of mining (throttle target 150)
 constexpr double CRUSHER_FEED_CAP = 150.0; // t, fine-ore bin: one truckload + margin
 constexpr double CRUSHER_WIP_CAP  = 150.0; // t, the chamber takes the whole feed bin
 constexpr double CRUSHER_OUT_CAP  = 200.0; // t, crushed-ore surge ahead of the belt
@@ -667,89 +668,81 @@ static double mt_random() {
     return std::generate_canonical<double, 53>(g_rng);
 }
 
+//////////////////////////////////////////////////////////////////////////////
+// Auto-registered SIMLIB statistics/output objects.
+//////////////////////////////////////////////////////////////////////////////
+static std::vector<SimObject*> g_out_objects;
+
+template <typename T>
+struct AutoOut : T {
+    template <typename... Args>
+    explicit AutoOut(Args&&... args) : T(std::forward<Args>(args)...) {
+        g_out_objects.push_back(this);
+    }
+};
+
 // TODO(): What if there are more of one.
 // Linked facilities to get stats.
 // Linked in constructor.
+static AutoOut<Facility> F_CRUSHER ("Crusher");
+static AutoOut<Facility> F_FLOT    ("Flotation");
+static AutoOut<Facility> F_DIGEST  ("Acid digest");
+static AutoOut<Facility> F_STRIP   ("SX strip");
 
-static Facility F_CRUSHER ("Crusher");
-static Facility F_FLOT    ("Flotation");
-static Facility F_DIGEST  ("Acid digest");
-static Facility F_STRIP   ("SX strip");
-static Facility F_PRECIP  ("Oxalate precipitation");
-static Facility F_CALCINE ("Oxide calcination");
-static Facility F_MILL    ("HD + jet mill + press");
-static Facility F_MACH    ("Machining line");
-static Facility F_SCRAP   ("Scrap dissolution");
-
-// Slug-buffer mirrors (SIMLIB Stores, integer slug counts — 0/1/2 slugs).
+// Slug-buffer mirrors, integer slug counts in SIMLIB.
 // The loaded buffer's writer is the loaded ferry (its dump gate allows ≤ 2
 // buffered slugs), its reader is the strip. The barren bank's writer is the
-// strip (the serialization gate: b0 buffers two slugs — strip batches
-// pipelined with the barren ferry's shuttles), its reader is the barren ferry.
-static Store ST_LOADED ("SX loaded-organic buffer [slugs]", 2);
-static Store ST_BARREN ("SX barren-organic bank [slugs]", 2);
+// strip, its reader is the barren ferry.
+static AutoOut<Store> ST_LOADED ("SX loaded-organic buffer [slugs]", 2);
+static AutoOut<Store> ST_BARREN ("SX barren-organic bank [slugs]", 2);
 
 // Stock statistics — sampled once per simulated day by DailySampler.
-static TStat S_PAD      ("ROM pad level [t]");
-static TStat S_TRUCK    ("Truck box level [t]");
-static TStat S_CRFEED   ("Crusher feed bin [t]");
-static TStat S_CRSURGE  ("Crusher surge stock [t]");
-static TStat S_FLOTFEED ("Flotation feed tank [t]");
-static TStat S_QCONC    ("Concentrate store Q_CONC [t]");
-static TStat S_DIGFEED  ("Digest feed storage [t]");
-static TStat S_PLS      ("PLS tank [t REO]");
-static TStat S_DAYTANK  ("Digest acid day tank [t]");
-static TStat S_CHEMTANK ("Chemical tank farm [t]");
-static TStat S_BELTS    ("All belt/pipe cells, in transit [t]");
-static TStat S_TRAIN    ("SX train REO inventory [t]");
-static TStat S_PRODUCT  ("Product store [t REO]");
-static TStat S_RAFF     ("Raffinate store [t REO]");
-static TStat S_DOWNCNT  ("SX stages DOWN [#]");
-static TStat S_OXSILO   ("Oxalic-acid silo [t]");
-static TStat S_CAKE     ("Oxalate cake store [t]");
-static TStat S_OXIDE    ("Didymium oxide store [t]");
-static TStat S_METAL    ("Didymium metal store [t]");
-static TStat S_REDDOWN  ("Reduction furnaces DOWN [#]");
-static TStat S_ALLOY    ("Alloy flake store [t]");
-static TStat S_GREEN    ("Green compact store [t]");
-static TStat S_BLOCKS   ("Sintered blocks store [t]");
-static TStat S_MAGNETS  ("Finished magnets store [t]");
-static TStat S_SCRAP    ("Scrap store [t]");
-static TStat S_ADDSTOCK ("Dy additive stock [t]");
+static AutoOut<TStat> S_PAD      ("ROM pad level [t]");
+static AutoOut<TStat> S_TRUCK    ("Truck box level [t]");
+static AutoOut<TStat> S_CRFEED   ("Crusher feed bin [t]");
+static AutoOut<TStat> S_CRSURGE  ("Crusher surge stock [t]");
+static AutoOut<TStat> S_FLOTFEED ("Flotation feed tank [t]");
+static AutoOut<TStat> S_QCONC    ("Concentrate store Q_CONC [t]");
+static AutoOut<TStat> S_DIGFEED  ("Digest feed storage [t]");
+static AutoOut<TStat> S_PLS      ("PLS tank [t REO]");
+static AutoOut<TStat> S_DAYTANK  ("Digest acid day tank [t]");
+static AutoOut<TStat> S_CHEMTANK ("Chemical tank farm [t]");
+static AutoOut<TStat> S_BELTS    ("All belt/pipe cells, in transit [t]");
+static AutoOut<TStat> S_TRAIN    ("SX train REO inventory [t]");
+static AutoOut<TStat> S_PRODUCT  ("Product store [t REO]");
+static AutoOut<TStat> S_RAFF     ("Raffinate store [t REO]");
+static AutoOut<TStat> S_DOWNCNT  ("SX stages DOWN [#]");
+static AutoOut<TStat> S_OXSILO   ("Oxalic-acid silo [t]");
+static AutoOut<TStat> S_CAKE     ("Oxalate cake store [t]");
+static AutoOut<TStat> S_OXIDE    ("Didymium oxide store [t]");
+static AutoOut<TStat> S_METAL    ("Didymium metal store [t]");
+static AutoOut<TStat> S_REDDOWN  ("Reduction furnaces DOWN [#]");
+static AutoOut<TStat> S_ALLOY    ("Alloy flake store [t]");
+static AutoOut<TStat> S_GREEN    ("Green compact store [t]");
+static AutoOut<TStat> S_BLOCKS   ("Sintered blocks store [t]");
+static AutoOut<TStat> S_MAGNETS  ("Finished magnets store [t]");
+static AutoOut<TStat> S_SCRAP    ("Scrap store [t]");
+static AutoOut<TStat> S_ADDSTOCK ("Dy additive stock [t]");
 
 // Batch statistics — recorded at every strip batch completion.
-static Stat      ST_BATCH_TONS   ("SX strip batch size [t REO]");
-static Stat      ST_BATCH_PURITY ("SX strip batch purity (Pr+Nd+Dy)/REO");
-static Histogram H_BATCH_PURITY  ("SX batch purity histogram", 0.90, 0.005, 20);
+static AutoOut<Stat>      ST_BATCH_TONS   ("SX strip batch size [t REO]");
+static AutoOut<Stat>      ST_BATCH_PURITY ("SX strip batch purity (Pr+Nd+Dy)/REO");
+static AutoOut<Histogram> H_BATCH_PURITY  ("SX batch purity histogram", 0.90, 0.005, 20);
 
 // Zone-4 batch statistics — recorded at every furnace campaign completion.
-static Stat ST_RED_BATCH ("Reduction batch metal [t]");
-static Stat ST_RED_YIELD ("Reduction yield eta");
+static AutoOut<Stat> ST_RED_BATCH ("Reduction batch metal [t]");
+static AutoOut<Stat> ST_RED_YIELD ("Reduction yield eta");
 
 // Zone-5 batch statistics — recorded at every machining lot completion.
-static Stat ST_MAG_BATCH ("Machining lot magnets [t]");
-static Stat ST_MAG_YIELD ("Machining yield");
+static AutoOut<Stat> ST_MAG_BATCH ("Machining lot magnets [t]");
+static AutoOut<Stat> ST_MAG_YIELD ("Machining yield");
 
-static SimObject* G_OUT_OBJECTS[] = {
-    &F_CRUSHER, &F_FLOT, &F_DIGEST, &F_STRIP,
-    // F_SX[0..MAX_STAGES-1] (or keep those loops separate if cfg.sx_n < MAX_STAGES)
-    &ST_LOADED, &ST_BARREN,
-    &S_PAD, &S_TRUCK, &S_CRFEED, &S_CRSURGE,
-    &S_FLOTFEED, &S_QCONC, &S_DIGFEED, &S_PLS,
-    &S_DAYTANK, &S_CHEMTANK, &S_BELTS, &S_TRAIN,
-    &S_PRODUCT, &S_RAFF, &S_DOWNCNT,
-    &S_OXSILO, &S_CAKE, &S_OXIDE, &S_METAL,
-    &S_REDDOWN,
-    &S_ALLOY, &S_GREEN, &S_BLOCKS, &S_MAGNETS,
-    &S_SCRAP, &S_ADDSTOCK,
-    &ST_BATCH_TONS, &ST_BATCH_PURITY, &H_BATCH_PURITY,
-    &ST_RED_BATCH, &ST_RED_YIELD,
-    &ST_MAG_BATCH, &ST_MAG_YIELD,
-    &F_PRECIP, &F_CALCINE,
-    &F_ALLOY,
-    &F_SINTER[0], &F_SINTER[1],
-    &F_MILL, &F_MACH, &F_SCRAP,
-};
+// Zone 4–5 static facilities
+static AutoOut<Facility> F_PRECIP  ("Oxalate precipitation");
+static AutoOut<Facility> F_CALCINE ("Oxide calcination");
+static AutoOut<Facility> F_MILL    ("HD + jet mill + press");
+static AutoOut<Facility> F_MACH    ("Machining line");
+static AutoOut<Facility> F_SCRAP   ("Scrap dissolution");
 
 static std::vector<class BaseProcess*> g_processes; 
 
@@ -760,56 +753,60 @@ class BaseProcess : public Process {
         }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Process priorities: at equal model time SIMLIB runs higher Priority first.
-// These mirror the old engine's node-creation (= tick sweep) order, so
-// same-timestamp races resolve the same way (e.g. the day-1 supplier slot
-// runs before the day-1 scrum, so the first delivery lands on day 8).
-//////////////////////////////////////////////////////////////////////////////
-enum : int64_t{
-    P_MINER, P_CHEMSRC, P_SCRUM, P_DISRUPT,
-    P_TRUCK, P_CRUSHER, P_BELT_ORE, P_FLOT,
-    P_BELT_CONC, P_PIPE, P_DIGEST, P_BELT_PLS,
-    P_STAGE_BASE = 1'000'000, // Maximum number of mixers - 14. Probably fine like this 
-    P_STRIP = 14, P_FERRY1 = 13, P_FERRY2 = 12, P_FERRY3 = 11,
-    P_PUMP = 10, P_KILLER = 9, P_REPORTER = 8, P_SAMPLER = 7,
-    P_OXSUP = 6, P_PRECIP = 5, P_CALCINE = 4, P_REDUCT = 3,
-    P_ADDSUP = 2, P_ALLOY = 1, P_MILL = 0,
-    P_SINTER = -1, P_MACH = -2, P_SCRAP = -3,
+// Process priorities. SIMLIB runs the HIGHER value first at equal model
+// time, so the ladder reads downstream-first: the earlier in this list,
+// the later it runs. The values are explicit because the ladder must
+// descend — auto-numbering in upstream-first order once inverted every
+// same-timestamp race in the model. NOTE: SIMLIB's EntityPriority_t is a
+// SIGNED CHAR (−128…127) — the stage cast below truncates anything that
+// doesn't fit, so P_STAGE_BASE must stay small (a million silently
+// becomes 64).
+enum : int64_t {
+    P_SCRAP = -3, P_MACH = -2, P_SINTER = -1, P_MILL = 0,
+    P_ALLOY = 1, P_ADDSUP = 2, P_REDUCT = 3, P_CALCINE = 4,
+    P_PRECIP = 5, P_OXSUP = 6, P_SAMPLER = 7, P_REPORTER = 8,
+    P_KILLER = 9, P_PUMP = 10, P_FERRY3 = 11, P_FERRY2 = 12,
+    P_FERRY1 = 13, P_STRIP = 14,
+    P_STAGE_BASE = 48, // stages: 48 − i, stage 1 highest — must stay below
+                       // P_BELT_PLS (the front half outranks the train) and
+                       // fits a signed char for all 160 stages (down to −112;
+                       // values below −3 collide with zone 4/5 only at
+                       // --stages ≳ 45, documented and accepted)
+    P_BELT_PLS = 49, P_DIGEST = 50, P_PIPE = 51, P_BELT_CONC = 52,
+    P_FLOT = 53, P_BELT_ORE = 54, P_CRUSHER = 55, P_TRUCK = 56,
+    P_DISRUPT = 57, P_SCRUM = 58, P_CHEMSRC = 59, P_MINER = 60,
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Miner — digs ore batches onto the ROM pad.
-// The RNG draws still happen every cycle even when the batch cannot land
-// (full pad), exactly like the old engine — only the deposit is skipped.
-//////////////////////////////////////////////////////////////////////////////
+
+// Getting ore from mine. The REO percentage just gets averaged over time.
+// Changing quality of ore is implemented, but it still gets combined into one blob.
 class Miner : public BaseProcess {
   public:
-    T_Mass pad;              // the ROM pad (this node's stock), cap 500 t
-    double reo_mined = 0;    // global books: everything this mine ever dug
-                             // (the conservation assert's first book)
+    T_Mass pad;
+    double reo_mined = 0; // Stats total
+
+    double grade = GRADE_MEAN; // Base is 8% REO. Changes over time.
+    double speed = 1.0; // Mining speed varies.
+
     Miner() {
         pad.max_tons = ROM_PAD_CAP; 
         Priority = P_MINER; 
     }
-    void Behavior() {
-        double grade = GRADE_MEAN; // AR(1) state, persists across batches
-        double speed = 1.0;        // pace multiplier (nominal before first dig)
+
+    void Behavior() {    
         for (;;) {
             Wait(Exponential(ARRIVAL_MEAN / speed));
 
-            // Truckload mass, simplest bounded draw.
+            // Total tons dug up.
             double tons = Uniform(TONS_IN_BASKET_MIN, TONS_IN_BASKET_MAX);
 
-            // Grade of received ore. AR(1): g = MEAN + PHI·(g−MEAN) + ε.
+            // Grade of received ore. Changes over time.
             grade = GRADE_MEAN + GRADE_PHI * (grade - GRADE_MEAN)
                   + Normal(0.0, GRADE_INNOV_SD);
             if (grade < GRADE_MIN) grade = GRADE_MIN;
             if (grade > GRADE_MAX) grade = GRADE_MAX;
 
-            // A full pad stops the dig — the throttle already slows the mine
-            // near target, this is the hard stop (same pattern as the chem
-            // supplier's full tank farm). Draws still happen.
+            // Not enough space in storage. The mine gets clogged up.
             if (pad.tons() + tons <= pad.max_tons) {
                 double reo = 0;
                 for (int el = 0; el < N_ELEMS; el++) {
@@ -818,30 +815,25 @@ class Miner : public BaseProcess {
                     reo += add;
                 }
                 pad.waste += tons - reo;
-                reo_mined += reo;    // the conservation assert's first book
+                reo_mined += reo;
             }
 
-            // Mine throttles against its own stockpile: pad near target runs
-            // at nominal pace, a full pad slows the mine, a dry pad speeds up.
+            // Throttling speed of mining if rest of plant doesn't keep up.
             double stock = pad.tons();
             speed = std::clamp(STOCK_TARGET / stock, MINE_SPEED_MIN, MINE_SPEED_MAX);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Haul truck — state machine mine ⇄ crusher, one truckload at a time.
-// Old-engine semantics kept exactly: load ONCE (partial or full, whatever the
-// miner_pad holds), drive 1 h; dump whatever fits into the crusher feed bin and
-// drive home even with a residual load (the residual tops up at the mine).
-//////////////////////////////////////////////////////////////////////////////
+// Between Mine and Crusher.
+// Loads and Unloads can be partial.
 class HaulTruck : public BaseProcess {
   public:
     enum E_State { TRUCK_LOAD, TRUCK_HAUL, TRUCK_TRAVEL_TO_MINE, TRUCK_TRAVEL_TO_EXTRACTION };
-    T_Mass box;            // the truck box, cap = one truckload
+    T_Mass box; // One truckload of stuff
     E_State state = TRUCK_LOAD;
-    T_Mass* miner_pad;           // the mine's ROM pad
-    T_Mass* crusher_feed;  // the crusher's feed bin
+    T_Mass* miner_pad; // input
+    T_Mass* crusher_feed; // output
     
     HaulTruck(T_Mass* miner_pad, T_Mass* crusher_feed) { 
         box.max_tons = TRUCK_CAPACITY; 
@@ -1384,7 +1376,7 @@ class SxStage : public BaseProcess {
 
         char nm[32];
         snprintf(nm, sizeof(nm), "SX stage %02d", i + 1);
-        fac = new Facility(nm);
+        fac = new AutoOut<Facility>(nm);
     }
 
     void Behavior() {
@@ -1928,7 +1920,6 @@ class ReductFurnace : public BaseProcess {
     ReductFurnace(int i, const T_Config& c, 
                   T_Mass* oxide_input, 
                   T_Mass* metal_output, T_Mass* slag_output) : idx(i), cfg(c) {
-        
         this->oxide_src   = oxide_input;
         this->metal_store = metal_output;
         this->slag        = slag_output;
@@ -1937,7 +1928,7 @@ class ReductFurnace : public BaseProcess {
         wip.max_tons = REDUCT_MAX_CAMPAIGN * (1.0 + OXYGEN_FACTOR);
         char nm[32];
         snprintf(nm, sizeof(nm), "Reduction furnace %d", idx + 1);
-        fac = new Facility(nm);
+        fac = new AutoOut<Facility>(nm);
     }
 
     void Behavior() {
@@ -2087,7 +2078,7 @@ class AlloyFurnace : public BaseProcess {
         Priority = P_ALLOY;
         wip.max_tons = ALLOY_MAX_INGOTS / ALLOY_REE_FRAC;
         out.max_tons = FLAKE_CAP;
-        fac = new Facility("Alloy melt + strip cast");
+        fac = new AutoOut<Facility>("Alloy melt + strip cast");
     }
 
     void Behavior() {
@@ -2256,7 +2247,7 @@ class SinterFurnace : public BaseProcess {
         wip.max_tons = SINTER_MAX_CAMPAIGN;
         char nm[32];
         snprintf(nm, sizeof(nm), "Sinter furnace %d", idx + 1);
-        fac = new Facility(nm);
+        fac = new AutoOut<Facility>(nm);
     }
 
     void Behavior() {
@@ -3002,8 +2993,9 @@ int main(int argc, char** argv) {
         killer = new StageKiller(cfg);
         killer->target = g_mixer[cfg.sx_kill_stage - 1];
     }
-    Reporter*     reporter = new Reporter(cfg);
-    DailySampler* sampler  = new DailySampler(cfg, csv);
+
+    new Reporter(cfg);
+    new DailySampler(cfg, csv);
 
     // Active all processes before starting sim.
     for (BaseProcess* p : g_processes) {
@@ -3018,26 +3010,9 @@ int main(int argc, char** argv) {
     print_report(cfg);
 
     // SIMLIB statistics outputs.
-
-    F_CRUSHER.Output(); F_FLOT.Output(); F_DIGEST.Output(); F_STRIP.Output();
-    for (int s = 0; s < cfg.sx_n; s++) g_mixer[s]->fac->Output();
-    ST_LOADED.Output(); ST_BARREN.Output();
-    S_PAD.Output(); S_TRUCK.Output(); S_CRFEED.Output(); S_CRSURGE.Output();
-    S_FLOTFEED.Output(); S_QCONC.Output(); S_DIGFEED.Output(); S_PLS.Output();
-    S_DAYTANK.Output(); S_CHEMTANK.Output(); S_BELTS.Output(); S_TRAIN.Output();
-    S_PRODUCT.Output(); S_RAFF.Output(); S_DOWNCNT.Output();
-    S_OXSILO.Output(); S_CAKE.Output(); S_OXIDE.Output(); S_METAL.Output();
-    S_REDDOWN.Output();
-    S_ALLOY.Output(); S_GREEN.Output(); S_BLOCKS.Output(); S_MAGNETS.Output();
-    S_SCRAP.Output(); S_ADDSTOCK.Output();
-    ST_BATCH_TONS.Output(); ST_BATCH_PURITY.Output(); H_BATCH_PURITY.Output();
-    ST_RED_BATCH.Output(); ST_RED_YIELD.Output();
-    ST_MAG_BATCH.Output(); ST_MAG_YIELD.Output();
-    for (int i = 0; i < cfg.reduct_n; i++) g_furnaces[i]->fac->Output();
-    F_PRECIP.Output(); F_CALCINE.Output();
-    g_alloy->fac->Output();
-    for (int i = 0; i < SINTER_N; i++) g_sinters[i]->fac->Output();
-    F_MILL.Output(); F_MACH.Output(); F_SCRAP.Output();
+    for (SimObject* obj : g_out_objects) {
+        obj->Output();
+    }
     SIMLIB_statistics.Output();
     return 0;
 }
