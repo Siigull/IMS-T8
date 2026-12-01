@@ -47,6 +47,9 @@
 // CLI flags (same as main.cpp):
 //   --stages N --feed-stage F --purity P --kill-stage # --kill-at d
 //   --repair-at d --tbf d --ttr h --seed s --end d --no-recycle --csv path
+//   --topology   print the runtime node/connection graph (this port only —
+//                see the topology registry below: SimNode / wire() /
+//                reads() / writes())
 //////////////////////////////////////////////////////////////////////////////
 
 #include <simlib.h>
@@ -57,7 +60,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <map>
 #include <random>
+#include <string>
+#include <type_traits>
 #include <vector>
 
 typedef int64_t i64;
@@ -372,7 +378,8 @@ constexpr double REDUCT_KWH_PER_KG = 12.0;  // energy KPI [W: 11-13 kWh/kg]
 // g_product as didymium liquor — the real short recycling route (the
 // alloy is already didymium, no SX needed). elem[] stays REE tons;
 // Fe/B ride as waste; imported Dy is NEW REE in the books -> the
-// conservation assert gains g_reo_imported.
+// g_additives + bookkeeping extension (the supplier's reo_imported member)
+// is the conservation assert's second book.
 //////////////////////////////////////////////////////////////////////////////
 // Alloy: Nd2Fe14B-family composition — REE 28-35 wt % [W], B ~1 %, Fe bal.
 constexpr double ALLOY_REE_FRAC   = 0.31;  // REE share of alloy mass [W]
@@ -473,52 +480,38 @@ constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ≈ 2 days of b
 
 //////////////////////////////////////////////////////////////////////////////
 // Ground params + runtime experiment knobs (spec §5): compile-time structure,
-// runtime values.
+// runtime values. The knobs live in ONE config struct, filled once in
+// main() from the CLI and then const for the whole run — every process
+// holds a `const T_Config&` (they cannot be constexpr: they are CLI
+// values, but they are read-only by construction). Run-once values (seed,
+// end time, csv path) are main() locals. Cross-process bookkeeping
+// counters live as members of their owning process (Miner::reo_mined,
+// Digest::burned, …), reached through the same wired pointers the model
+// already uses — no loose mutable globals.
 //////////////////////////////////////////////////////////////////////////////
 constexpr i64 SEED = 'm' + 'e' + 'o' + 'w';
 
-i64    g_seed     = SEED;
-i64    g_end_days = 5 * 365;
-
-int    g_reduct_n  = REDUCT_DEFAULT_N; // reduction furnaces (Zone 4 P2)
-double g_red_tbf_d = REDUCT_TBF_D;    // days between furnace rebuilds
-double g_red_ttr_d = REDUCT_TTR_D;    // median rebuild duration, days
-
-int    g_sx_n             = 32;    // stage nodes N (~160 physical contacts)
-int    g_sx_feed          = 13;    // feed stage F, 1-based: scrub 1..F-1, extract F..N
-double g_sx_purity_target = 0.995; // (Pr+Nd+Dy)/Σ REO, the didymium spec
-int    g_sx_kill_stage    = -1;    // 1-based stage number, -1 = off (E2)
-double g_sx_kill_at_d     = 0.0;   // days
-double g_sx_repair_at_d   = -1.0;  // days, -1 = never
-double g_sx_tbf_d         = 45.0;  // mean time between stage failures, days
-double g_sx_ttr_h         = 24.0;  // median stage repair, hours
-bool   g_sx_recycle_on    = true;  // route off-spec product back into stage F
-
-double g_reo_mined   = 0;   // global books: everything the mine ever dug
-double g_sx_recycled = 0;   // cumulative off-spec tons sent back to stage F
-
-double g_chem_disrupted_until = -1.0; // market/logistics hazard horizon
-double g_chem_burned          = 0;   // acid burn bookkeeping (the scrum reads this)
-
-double g_ox_burned = 0;            // oxalic-acid burn bookkeeping (the OxSupplier's
-                                    // trailing-burn review reads this)
-
-double g_red_kwh = 0;              // Zone 4: cumulative electrolysis energy (KPI)
-
-double g_reo_imported  = 0;        // Zone 5: REE tons created outside the ore chain
-                                    // (imported Dy additive lots) — the assert's 2nd book
-double g_additive_used = 0;        // Zone 5: cumulative Dy additive charged to alloys
-double g_scrap_recycled = 0;        // Zone 5: cumulative scrap REE returned to liquor
-
-double g_alloy_dy_frac = ALLOY_DY_FRAC;   // experiment knob: Dy target fraction
-double g_mach_yield_min = MACH_YIELD_MIN; // experiment knob: machining yield band
-double g_mach_yield_max = MACH_YIELD_MAX;
-bool   g_scrap_loop_on = true;            // experiment knob: scrap recycle on/off
-
-// Optional experiment log (spec §5): per-strip-batch records + daily snapshots
-// ("B" = batch, "D" = day) — the raw series behind E1/E3/E5.
-FILE*  g_csv    = nullptr;
-double g_csv_day = -1;
+struct T_Config {
+    // Zone 3 — the SX train
+    int    sx_n             = 32;    // stage nodes N (~160 physical contacts)
+    int    sx_feed          = 13;    // feed stage F, 1-based: scrub 1..F-1, extract F..N
+    double sx_purity_target = 0.995; // (Pr+Nd+Dy)/Σ REO, the didymium spec
+    int    sx_kill_stage    = -1;    // 1-based stage number, -1 = off (E2)
+    double sx_kill_at_d     = 0.0;   // days
+    double sx_repair_at_d   = -1.0;  // days, -1 = never
+    double sx_tbf_d         = 45.0;  // mean time between stage failures, days
+    double sx_ttr_h         = 24.0;  // median stage repair, hours
+    bool   sx_recycle_on    = true;  // route off-spec product back into stage F
+    // Zone 4 — the reduction potline
+    int    reduct_n  = REDUCT_DEFAULT_N; // furnaces
+    double red_tbf_d = REDUCT_TBF_D; // days between furnace rebuilds
+    double red_ttr_d = REDUCT_TTR_D; // median rebuild duration, days
+    // Zone 5 — the magnet line
+    double alloy_dy_frac  = ALLOY_DY_FRAC;  // Dy target fraction of alloy mass
+    double mach_yield_min = MACH_YIELD_MIN; // machining yield band
+    double mach_yield_max = MACH_YIELD_MAX;
+    bool   scrap_loop_on  = true;           // scrap recycle on/off
+};
 
 //////////////////////////////////////////////////////////////////////////////
 // Mass blob — one aggregate material mass ("the blob"). elem[e] is the
@@ -651,6 +644,211 @@ static double all_reo_tons() {
 }
 
 //////////////////////////////////////////////////////////////////////////////
+// Runtime topology registry — "loop through all nodes, find connections".
+//
+// The port dissolved the old engine's node graph into Process objects and
+// raw T_Mass*/T_Chem_Mass* pointers, leaving nothing to iterate. This
+// section rebuilds a graph that stays correct BY CONSTRUCTION when the
+// model is extended — every way of expressing a connection IS the act that
+// records it (the register_blob precedent: registration lives where it
+// cannot be skipped):
+//
+//   nodes  SimNode base class — constructing a node registers it.
+//          Loop: `for (SimNode* n : g_nodes)`.
+//   edges  wire() — ONE statement that assigns the pointer member AND
+//          records the port, so the wiring can never drift from the record.
+//   ports  reads()/writes() — a node declares the blobs it touches inline
+//          in its Behavior() (globals like g_product). The declaration
+//          travels WITH the node, so a new zone needs no central-table edits.
+//   links  control edges without mass (scrum -> supplier, killer -> stage).
+//
+// Connections are stock-mediated: nodes share blobs, so the graph is the
+// bipartite incidence (node, blob, direction). A blob's writers × readers
+// give the directed edges (writer --blob--> reader); blobs with writers only
+// are sinks, readers only are sources. Movers (truck, belts, pipe, ferries)
+// hold an in-port and an out-port on two blobs and chain naturally.
+//
+// The model never rewires at runtime (kill/repair is state on the node), so
+// the graph is valid from the end of wiring for the whole run.
+// topology_audit() runs once after wiring and fails loudly on forgotten
+// declarations — the conservation-assert philosophy — and topology_dump()
+// (the --topology flag) prints the whole thing.
+//////////////////////////////////////////////////////////////////////////////
+
+enum E_BlobKind { BK_MASS, BK_CHEM }; // T_Mass vs T_Chem_Mass (unrelated structs)
+enum E_Dir      { DIR_IN, DIR_OUT };  // relative to the owning node
+
+struct T_Port { // one declared node <-> blob touch
+    void*       blob;  // the stock (T_Mass* or T_Chem_Mass*)
+    E_BlobKind  kind;
+    E_Dir       dir;
+    const char* label; // the member role ("pad", "crusher_feed", ...)
+};
+
+class SimNode; // fwd — ports and links are defined on the class below
+
+static std::vector<SimNode*> g_nodes; // every node, in creation order
+
+class SimNode : public Process {
+  public:
+    const char* node_kind;   // class name, for dumps
+    bool        observer;    // touches nothing by design (reporters)
+    std::vector<T_Port> ports;               // blob-mediated connections
+    std::vector<std::pair<SimNode*, const char*>> links; // control edges
+
+    SimNode(const char* kind, bool observer_ = false)
+        : node_kind(kind), observer(observer_) { g_nodes.push_back(this); }
+
+    // Port declaration — the node states what it touches. Inline globals and
+    // own members: from the constructor. Other nodes' members: at the wiring
+    // site in main(), after their owner exists.
+    void reads (T_Mass& b,      const char* label) { ports.push_back({&b, BK_MASS, DIR_IN,  label}); }
+    void writes(T_Mass& b,      const char* label) { ports.push_back({&b, BK_MASS, DIR_OUT, label}); }
+    void reads (T_Chem_Mass& b, const char* label) { ports.push_back({&b, BK_CHEM, DIR_IN,  label}); }
+    void writes(T_Chem_Mass& b, const char* label) { ports.push_back({&b, BK_CHEM, DIR_OUT, label}); }
+
+    // Single-statement wiring: assign the member AND record the port — the
+    // assignment cannot drift from the topology record.
+    void wire(T_Mass*& member, T_Mass* target, E_Dir dir, const char* label) {
+        member = target;
+        ports.push_back({target, BK_MASS, dir, label});
+    }
+    void wire(T_Chem_Mass*& member, T_Chem_Mass* target, E_Dir dir, const char* label) {
+        member = target;
+        ports.push_back({target, BK_CHEM, dir, label});
+    }
+    // Control wiring (no blob): assign a node-typed member AND record the
+    // control edge — the scrum's supplier, the killer's stage.
+    template <class N> void wire(N*& member, N* target, const char* label) {
+        static_assert(std::is_base_of<SimNode, N>::value, "wire: node-typed member");
+        member = target;
+        links.push_back({target, label});
+    }
+};
+
+// Chem blobs (the acid streams) are outside the REO books; the topology audit
+// still wants them registered so chem ports can be verified.
+static std::vector<T_Chem_Mass*> g_chem_blobs;
+static void register_chem_blob(T_Chem_Mass* m) { g_chem_blobs.push_back(m); }
+
+// Blob names for the dumps (cosmetic — the join key is the blob pointer).
+static std::map<const void*, std::string> g_blob_names;
+static void name_blob(const void* b, const char* nm) { g_blob_names[b] = nm; }
+static const char* blob_name(const void* b) {
+    auto it = g_blob_names.find(b);
+    return it == g_blob_names.end() ? "?" : it->second.c_str();
+}
+
+// A derived directed connection: `from` pushes into the blob, `to` pulls
+// from it (writer --via--> reader). Query: topology_edges().
+struct T_Edge { SimNode* from; SimNode* to; const void* blob; const char* via; };
+
+static std::string node_label(const SimNode* n) {
+    return n->HasName() ? n->Name() : std::string(n->node_kind);
+}
+
+static bool same_blob(const T_Port& a, const T_Port& b) {
+    return a.blob == b.blob && a.kind == b.kind;
+}
+
+// All connections, derived on demand from the port declarations.
+static std::vector<T_Edge> topology_edges() {
+    std::vector<T_Edge> edges;
+    for (SimNode* w : g_nodes)
+        for (const T_Port& pw : w->ports) {
+            if (pw.dir != DIR_OUT) continue;
+            for (SimNode* r : g_nodes) {
+                if (r == w) continue; // self-touches are internal state
+                for (const T_Port& pr : r->ports)
+                    if (pr.dir == DIR_IN && same_blob(pw, pr))
+                        edges.push_back({w, r, pw.blob, pr.label});
+            }
+        }
+    return edges;
+}
+
+// Full graph dump (the --topology flag): nodes with their ports/control
+// links, the derived edges, and the terminal blobs (sinks and sources).
+static void topology_dump() {
+    Print("== topology: %d nodes ==\n", (int)g_nodes.size());
+    for (SimNode* n : g_nodes) {
+        Print("node %s%s\n", node_label(n).c_str(), n->observer ? "  (observer)" : "");
+        for (const T_Port& p : n->ports)
+            Print("   %-3s %-16s %s\n", p.dir == DIR_IN ? "in" : "out",
+                  p.label, blob_name(p.blob));
+        for (const auto& l : n->links)
+            Print("   ctl %-16s -> %s\n", l.second, node_label(l.first).c_str());
+    }
+    std::vector<T_Edge> edges = topology_edges();
+    Print("== topology: %d connections ==\n", (int)edges.size());
+    for (const T_Edge& e : edges) {
+        // The stock is the connection — prefer its name, fall back to the
+        // reader's port role when the blob was never named.
+        const char* via = blob_name(e.blob);
+        if (!strcmp(via, "?")) via = e.via;
+        Print("   %s --%s--> %s\n", node_label(e.from).c_str(), via,
+              node_label(e.to).c_str());
+    }
+    // Terminal blobs: writers only (sinks) and readers only (sources).
+    std::vector<const void*> listed;
+    for (SimNode* n : g_nodes)
+        for (const T_Port& p : n->ports) {
+            bool seen = false;
+            for (const void* b : listed) if (b == p.blob) { seen = true; break; }
+            if (seen) continue;
+            listed.push_back(p.blob);
+            int n_out = 0, n_in = 0;
+            for (SimNode* m : g_nodes)
+                for (const T_Port& q : m->ports)
+                    if (same_blob(p, q)) { if (q.dir == DIR_OUT) n_out++; else n_in++; }
+            if (n_out > 0 && n_in == 0) // a sink: every writer gets a line
+                for (SimNode* w : g_nodes)
+                    for (const T_Port& q : w->ports)
+                        if (q.dir == DIR_OUT && same_blob(p, q))
+                            Print("   %s --%s--> [sink %s]\n", node_label(w).c_str(),
+                                  q.label, blob_name(p.blob));
+            if (n_in > 0 && n_out == 0) // a source: every reader gets a line
+                for (SimNode* r : g_nodes)
+                    for (const T_Port& q : r->ports)
+                        if (q.dir == DIR_IN && same_blob(p, q))
+                            Print("   [source %s] --%s--> %s\n", blob_name(p.blob),
+                                  q.label, node_label(r).c_str());
+        }
+}
+
+// Fail-loud checks, run once after wiring: a forgotten declaration is a bug
+// now, not a silent hole in the graph (the conservation-assert philosophy).
+static void topology_audit() {
+    int problems = 0;
+    for (SimNode* n : g_nodes) {
+        for (const T_Port& p : n->ports) {
+            bool known = false;
+            if (p.kind == BK_MASS) {
+                for (T_Mass* m : g_blobs) if (m == p.blob) { known = true; break; }
+            } else {
+                for (T_Chem_Mass* m : g_chem_blobs) if (m == p.blob) { known = true; break; }
+            }
+            if (!known) {
+                Print("[topology] %s: port '%s' targets an unregistered blob — "
+                      "register it (the books must stay complete)\n",
+                      node_label(n).c_str(), p.label);
+                problems++;
+            }
+        }
+        if (!n->observer && n->ports.empty() && n->links.empty()) {
+            Print("[topology] %s declares no ports/links — forgot the topology "
+                  "declarations, or mark it an observer\n", node_label(n).c_str());
+            problems++;
+        }
+    }
+    if (problems) { Abort(); }
+    std::vector<T_Edge> edges = topology_edges();
+    Print("topology: %d nodes, %d connections, %d mass blobs, %d chem blobs "
+          "(audit ok)\n", (int)g_nodes.size(), (int)edges.size(),
+          (int)g_blobs.size(), (int)g_chem_blobs.size());
+}
+
+//////////////////////////////////////////////////////////////////////////////
 // SIMLIB service resources + statistics.
 //
 // The assignment's "obslužné zdroje" (the digest units, the cascade stages…)
@@ -750,10 +948,16 @@ enum {
 // The RNG draws still happen every cycle even when the batch cannot land
 // (full pad), exactly like the old engine — only the deposit is skipped.
 //////////////////////////////////////////////////////////////////////////////
-class Miner : public Process {
+class Miner : public SimNode {
   public:
     T_Mass pad;              // the ROM pad (this node's stock), cap 500 t
-    Miner() { pad.max_tons = ROM_PAD_CAP; Priority = P_MINER; }
+    double reo_mined = 0;    // global books: everything this mine ever dug
+                             // (the conservation assert's first book)
+    Miner() : SimNode("Miner") {
+        pad.max_tons = ROM_PAD_CAP;
+        Priority = P_MINER;
+        writes(pad, "ROM pad"); // the mine's only stock — the truck pulls it
+    }
     void Behavior() {
         double grade = GRADE_MEAN; // AR(1) state, persists across batches
         double speed = 1.0;        // pace multiplier (nominal before first dig)
@@ -780,7 +984,7 @@ class Miner : public Process {
                     reo += add;
                 }
                 pad.waste += tons - reo;
-                g_reo_mined += reo; // global books (checked in the report)
+                reo_mined += reo;    // the conservation assert's first book
             }
 
             // Mine throttles against its own stockpile: pad near target runs
@@ -797,14 +1001,15 @@ class Miner : public Process {
 // pad holds), drive 1 h; dump whatever fits into the crusher feed bin and
 // drive home even with a residual load (the residual tops up at the mine).
 //////////////////////////////////////////////////////////////////////////////
-class HaulTruck : public Process {
+class HaulTruck : public SimNode {
   public:
     enum E_State { TRUCK_LOAD, TRUCK_HAUL, TRUCK_TRAVEL_TO_MINE, TRUCK_TRAVEL_TO_EXTRACTION };
     T_Mass box;            // the truck box, cap = one truckload
     E_State state = TRUCK_LOAD;
     T_Mass* pad;           // the mine's ROM pad
     T_Mass* crusher_feed;  // the crusher's feed bin
-    HaulTruck() { box.max_tons = TRUCK_CAPACITY; Priority = P_TRUCK; }
+    // pad (in) and crusher_feed (out) are wired in main() — see wire() there.
+    HaulTruck() : SimNode("HaulTruck") { box.max_tons = TRUCK_CAPACITY; Priority = P_TRUCK; }
     void Behavior() {
         for (;;) switch (state) {
         case TRUCK_LOAD:
@@ -851,15 +1056,17 @@ class HaulTruck : public Process {
 // Crusher — rate server. Takes the whole feed bin as one batch, crushes at
 // U(66.7, 100) t/h, releases into the surge stock (gated on its capacity).
 //////////////////////////////////////////////////////////////////////////////
-class Crusher : public Process {
+class Crusher : public SimNode {
   public:
     T_Mass feed, wip, out; // feed bin / chamber / surge stock
     bool busy = false;
-    Crusher() {
+    Crusher() : SimNode("Crusher") {
         feed.max_tons = CRUSHER_FEED_CAP;
         wip.max_tons  = CRUSHER_WIP_CAP;
         out.max_tons  = CRUSHER_OUT_CAP;
         Priority = P_CRUSHER;
+        reads(feed, "feed bin"); writes(out, "surge"); // wip: internal charge
+        name_blob(&feed, "crusher feed"); name_blob(&out, "crusher surge");
         register_blob(&feed); register_blob(&wip); register_blob(&out);
     }
     void Behavior() {
@@ -894,16 +1101,19 @@ class Crusher : public Process {
 // full), fill the cell behind the read head from the upstream out-stock up to
 // the cell cap, then advance the head only if the read cell emptied.
 //////////////////////////////////////////////////////////////////////////////
-class Conveyor : public Process {
+class Conveyor : public SimNode {
   public:
     T_Mass belt[MAX_BELT_CELLS];
     int head = 1;
     T_Mass* src_out; // upstream out-stock we pull from
     T_Mass* dst;     // downstream stock we discharge into
-    Conveyor(const char* name, T_Mass* src, T_Mass* dst_) {
+    Conveyor(const char* name, T_Mass* src, T_Mass* dst_) : SimNode("Conveyor") {
         SetName(std::string(name));
         for (int i = 0; i < MAX_BELT_CELLS; i++) belt[i].max_tons = BELT_CELL_CAP;
-        src_out = src; dst = dst_;
+        // wire() assigns AND records: the belt's two ends are its topology.
+        // A dst wired later (nullptr here) is wire()'d at its main() site.
+        if (src)  wire(src_out, src,  DIR_IN,  "upstream");
+        if (dst_) wire(dst,     dst_, DIR_OUT, "downstream");
         for (int i = 0; i < MAX_BELT_CELLS; i++) register_blob(&belt[i]);
     }
     void Behavior() {
@@ -924,13 +1134,13 @@ class Conveyor : public Process {
 //////////////////////////////////////////////////////////////////////////////
 // Chem pipe — the same belt mechanics for the acid stream (T_Chem_Mass cells).
 //////////////////////////////////////////////////////////////////////////////
-class ChemPipe : public Process {
+class ChemPipe : public SimNode {
   public:
     T_Chem_Mass belt[MAX_BELT_CELLS];
     int head = 1;
     T_Chem_Mass* src_tank;
     T_Chem_Mass* dst_tank;
-    ChemPipe() {
+    ChemPipe() : SimNode("ChemPipe") { // src/dst tanks wired in main()
         for (int i = 0; i < MAX_BELT_CELLS; i++) belt[i].max_tons = BELT_CELL_CAP;
         Priority = P_PIPE;
     }
@@ -949,15 +1159,17 @@ class ChemPipe : public Process {
 //////////////////////////////////////////////////////////////////////////////
 // Flotation — rate server + mass map (see the constant block above).
 //////////////////////////////////////////////////////////////////////////////
-class Flotation : public Process {
+class Flotation : public SimNode {
   public:
     T_Mass feed, wip, out; // conditioner feed / circuit / Q_CONC
     bool busy = false;
-    Flotation() {
+    Flotation() : SimNode("Flotation") {
         feed.max_tons = FLOT_FEED_CAP;
         wip.max_tons  = FLOT_WIP_CAP;
         out.max_tons  = Q_CONC_CAP;
         Priority = P_FLOT;
+        reads(feed, "feed"); writes(out, "Q_CONC"); writes(g_dam, "tailings");
+        name_blob(&feed, "flotation feed"); name_blob(&out, "Q_CONC");
         register_blob(&feed); register_blob(&wip); register_blob(&out);
     }
     void Behavior() {
@@ -1006,18 +1218,25 @@ class Flotation : public Process {
 // at ratio a per ton of batch); the leach dissolves r of the REO into
 // pregnant leach solution, residue reports to the pond.
 //////////////////////////////////////////////////////////////////////////////
-class Digest : public Process {
+class Digest : public SimNode {
   public:
     T_Mass feed, wip, out;  // feed storage / kiln+leach / PLS tank
     T_Chem_Mass acid;       // acid day tank, refilled by the pipe
+    double burned = 0;      // cumulative acid burn — what the scrum reads for
+                            // its trailing-burn term (this is where acid burns)
     bool busy = false;
-    Digest() {
+    Digest() : SimNode("Digest") {
         feed.max_tons = DIGEST_FEED_CAP;
         wip.max_tons  = DIGEST_WIP_CAP;
         out.max_tons  = DIGEST_MAX_PLS;
         acid.max_tons = DIGEST_DAY_TANK;
         Priority = P_DIGEST;
+        reads(feed, "feed"); reads(acid, "acid day tank");
+        writes(out, "PLS"); writes(g_pond, "leach residue");
+        name_blob(&feed, "digest feed"); name_blob(&out, "PLS tank");
+        name_blob(&acid, "acid day tank");
         register_blob(&feed); register_blob(&wip); register_blob(&out);
+        register_chem_blob(&acid);
     }
     void Behavior() {
         for (;;) {
@@ -1050,7 +1269,7 @@ class Digest : public Process {
                     acid.chem -= a * tons;
                     // The burn bookkeeping lives here — that is what the scrum
                     // reads for its trailing-burn term.
-                    g_chem_burned += a * tons;
+                    burned += a * tons;
                     double rate = Triag(DIGEST_RATE_MID, DIGEST_RATE_MIN, DIGEST_RATE_MAX);
                     Wait(tons / rate * HOUR);
                     busy = true;
@@ -1067,17 +1286,25 @@ class Digest : public Process {
 // slot unloads chem_cars x 85 t. A disruption slips the slot to recovery —
 // lost volume is not made up. A full tank farm waits out the slot.
 //////////////////////////////////////////////////////////////////////////////
-class ChemSupplier : public Process {
+class ChemSupplier : public SimNode {
   public:
     T_Chem_Mass tank;   // the acid tonnage itself, cap = tank farm
     i64 chem_cars = 0;  // cars per delivery string (set by the scrum)
-    ChemSupplier() { tank.max_tons = CHEM_TANK_CAP; Priority = P_CHEMSRC; }
+    double disrupted_until = -1.0; // active supply-event horizon — written by
+                                   // the disruption clock, read by the timetable
+    ChemSupplier() : SimNode("ChemSupplier") {
+        tank.max_tons = CHEM_TANK_CAP;
+        Priority = P_CHEMSRC;
+        writes(tank, "tank farm");
+        name_blob(&tank, "acid tank farm");
+        register_chem_blob(&tank);
+    }
     void Behavior() {
         Wait(DAY); // first slot at day 1, like the old init (next_tick = 1 DAY)
         for (;;) {
             // The timetable is the railway's: a disruption suspends the stream
             // and the slot fires at recovery, after which the cadence resumes.
-            while (Time < g_chem_disrupted_until) Wait(g_chem_disrupted_until - Time);
+            while (Time < disrupted_until) Wait(disrupted_until - Time);
             double tons = chem_cars * CHEM_LOT_TONS;
             if (chem_cars > 0 && tank.chem + tons <= tank.max_tons)
                 tank.chem += tons;
@@ -1090,24 +1317,26 @@ class ChemSupplier : public Process {
 //////////////////////////////////////////////////////////////////////////////
 // Chem scrum — the S&OP loop (see the constant block above).
 //////////////////////////////////////////////////////////////////////////////
-class ChemScrum : public Process {
+class ChemScrum : public SimNode {
   public:
-    double chem_burned_at_scrum = 0; // chem_burned snapshot at the last scrum
+    double chem_burned_at_scrum = 0; // acid-burn snapshot at the last scrum
     double chem_last_scrum      = 0; // when the last scrum happened
-    ChemSupplier* src;
-    ChemScrum() { Priority = P_SCRUM; }
+    ChemSupplier* src; // the supplier (tank level, contract)
+    Digest* dig;      // the burn counter's owner (trailing-burn term)
+    ChemScrum() : SimNode("ChemScrum") { Priority = P_SCRUM; }
+    // src (supplier) and dig (burn book) are ctrl-wired in main().
     void Behavior() {
         Wait(DAY); // first scrum at day 1 (old init), after the supplier's slot
         for (;;) {
             double window = std::max(1.0, Time - chem_last_scrum); // days
-            double burn = (g_chem_burned - chem_burned_at_scrum) / window; // t/d
+            double burn = (dig->burned - chem_burned_at_scrum) / window; // t/d
             double want = burn + (CHEM_TARGET - src->tank.chem) / CHEM_CATCHUP_DAYS;
 
             i64 cars = (i64)std::llround(want * (CHEM_DELIVERY_PERIOD / DAY) / CHEM_LOT_TONS);
             i64 lo   = (want > 0.0) ? 1 : 0; // a live contract ships at least one car
             src->chem_cars = std::clamp(cars, lo, CHEM_MAX_CARS);
 
-            chem_burned_at_scrum = g_chem_burned;
+            chem_burned_at_scrum = dig->burned;
             chem_last_scrum = Time;
             Wait(CHEM_SCRUM_PERIOD);
         }
@@ -1118,13 +1347,15 @@ class ChemScrum : public Process {
 // Chem disruption — the market/logistics hazard. Onsets are a renewal process
 // (Exp gaps); each suspends the supplier's stream for a lognormal duration.
 //////////////////////////////////////////////////////////////////////////////
-class ChemDisruption : public Process {
+class ChemDisruption : public SimNode {
   public:
-    ChemDisruption() { Priority = P_DISRUPT; }
+    ChemSupplier* src; // whose timetable gets suspended
+    ChemDisruption() : SimNode("ChemDisruption") { Priority = P_DISRUPT; }
+    // src is ctrl-wired in main() (the suspension edge has no mass).
     void Behavior() {
         for (;;) {
             Wait(Exponential(CHEM_EVENT_MEAN));
-            g_chem_disrupted_until = Time + CHEM_DISRUPT_MEDIAN * Logar(0.0, CHEM_DISRUPT_SIGMA);
+            src->disrupted_until = Time + CHEM_DISRUPT_MEDIAN * Logar(0.0, CHEM_DISRUPT_SIGMA);
         }
     }
 };
@@ -1183,7 +1414,7 @@ class ScrapLoop*       g_scraploop; // Zone 5: swarf dissolution -> liquor
 //   barren  : pulls the strip's barren out, dumps into stage N's org_in
 //   recycle : off-spec liquor pushed by the strip, dumps into stage F's aq_in
 //////////////////////////////////////////////////////////////////////////////
-class SxFerry : public Process {
+class SxFerry : public SimNode {
   public:
     enum E_State { FERRY_AT_SRC, FERRY_TO_DST, FERRY_AT_DST, FERRY_TO_SRC };
     enum E_Kind  { FERRY_LOADED, FERRY_BARREN, FERRY_RECYCLE };
@@ -1193,10 +1424,15 @@ class SxFerry : public Process {
     E_State state = FERRY_AT_SRC;
     T_Mass* src_blob; // pull side (loaded: stage-1 sponge tank; barren: strip org bank)
     T_Mass* dst_blob; // dump side
-    SxFerry(E_Kind k, double tau_, const char* name) : kind(k), tau(tau_) {
+    SxFerry(E_Kind k, double tau_, const char* name)
+        : SimNode("SxFerry"), kind(k), tau(tau_) {
         SetName(std::string(name));
         hold.max_tons = (k == FERRY_RECYCLE) ? SX_RECYCLE_FERRY_CAP : HUGE_VAL;
         Priority = (k == FERRY_LOADED) ? P_FERRY1 : (k == FERRY_BARREN) ? P_FERRY2 : P_FERRY3;
+        // The recycle ferry's cargo is PUSHED into its hold by the strip —
+        // the hold is the strip's dump side, so it is a real in-port.
+        // src/dst blobs are wired in main().
+        if (k == FERRY_RECYCLE) reads(hold, "off-spec cargo");
         register_blob(&hold);
     }
     void Behavior() {
@@ -1263,10 +1499,11 @@ class SxFerry : public Process {
 // States: S_IDLE (starved, polls), S_FINISH (in contact / settled, draining),
 // S_DOWN (failed or killed: blobs held, nothing passes — state, not rewiring).
 //////////////////////////////////////////////////////////////////////////////
-class SxStage : public Process {
+class SxStage : public SimNode {
   public:
     enum E_State { S_IDLE, S_FINISH, S_DOWN };
     int idx; // 0-based stage number
+    const T_Config& cfg; // experiment knobs: stage TBF/TTR, kill repair date
     T_Mass wip;  // the liquor charge: in contact, then settled
     T_Mass mass; // the sponge slug: in contact, then settled
     E_State state = S_IDLE;
@@ -1281,14 +1518,19 @@ class SxStage : public Process {
     T_Mass* output_sponge; // settled sponge destination: O(i-1); stage 1 -> own tank
     Facility* fac;         // utilization meter (bank busy or broken)
 
-    SxStage(int i) : idx(i) {
+    SxStage(int i, const T_Config& c) : SimNode("SxStage"), idx(i), cfg(c) {
         Priority = (Entity::Priority_t)(P_STAGE_BASE - i);
-        input_liquor  = &g_liq[idx];
-        input_sponge  = &g_spg[idx];
-        output_liquor = (idx < g_sx_n - 1) ? &g_liq[idx + 1] : &g_raffinate;
-        output_sponge = (idx > 0) ? &g_spg[idx - 1] : &g_spg[0];
+        // wire() assigns AND records: the train's internal links are computed
+        // here, so the graph follows --stages/--feed-stage automatically.
+        wire(input_liquor,  &g_liq[idx], DIR_IN,  "liquor in");
+        wire(input_sponge,  &g_spg[idx], DIR_IN,  "sponge in");
+        wire(output_liquor, (idx < cfg.sx_n - 1) ? &g_liq[idx + 1] : &g_raffinate,
+             DIR_OUT, "liquor out");
+        wire(output_sponge, (idx > 0) ? &g_spg[idx - 1] : &g_spg[0],
+             DIR_OUT, "sponge out");
         char nm[32];
         snprintf(nm, sizeof(nm), "SX stage %02d", idx + 1);
+        SetName(nm); // readable topology dumps (the facility keeps its own copy)
         fac = new Facility(nm);
         register_blob(&wip); register_blob(&mass);
     }
@@ -1303,8 +1545,8 @@ class SxStage : public Process {
                 killed = false;
                 prev_state = state;
                 state = S_DOWN;
-                if (g_sx_repair_at_d > 0.0) {
-                    double at = g_sx_repair_at_d * DAY;
+                if (cfg.sx_repair_at_d > 0.0) {
+                    double at = cfg.sx_repair_at_d * DAY;
                     if (at > Time) Wait(at - Time);
                 } else {
                     Passivate(); // killed without a repair date: never runs again
@@ -1403,9 +1645,9 @@ class SxStage : public Process {
                 // Failures strike while running (§3.5): memoryless hazard
                 // integrated over exactly this cycle — draw Exp(TBF), compare
                 // to the duration. The contact freezes (mixers hold liquor).
-                double tbf = Exponential(g_sx_tbf_d * DAY);
+                double tbf = Exponential(cfg.sx_tbf_d * DAY);
                 if (tbf < dur) {
-                    double ttr = g_sx_ttr_h * HOUR * Logar(0.0, SX_TTR_SIGMA);
+                    double ttr = cfg.sx_ttr_h * HOUR * Logar(0.0, SX_TTR_SIGMA);
                     prev_state = S_FINISH;
                     state = S_DOWN;
                     Wait(ttr);
@@ -1443,18 +1685,24 @@ class SxStage : public Process {
 // carried reports to the product liquor, the barren slug leaves clean and
 // returns to stage N. Purity gate on the BATCH (§3.4).
 //////////////////////////////////////////////////////////////////////////////
-class SxStrip : public Process {
+class SxStrip : public SimNode {
   public:
     enum E_State { S_IDLE, S_FINISH };
+    const T_Config& cfg; // experiment knobs: purity target, recycle routing
+    FILE* csv;            // optional experiment log (B records)
+    double recycled = 0;  // cumulative off-spec tons sent back to stage F
     T_Mass mass; // loaded-slug buffer (ferry1 dumps here, ≤ 2 slugs)
     T_Mass wip;  // in-contact aqueous
     T_Mass out;  // product liquor, drained per batch
     T_Mass org;  // barren-slug bank (≤ 2, pipelined batches)
     E_State state = S_IDLE;
     bool recycle_batch = false; // current batch failed the purity gate
-    SxStrip() {
+    SxStrip(const T_Config& c, FILE* csv_) : SimNode("SxStrip"), cfg(c), csv(csv_) {
         Priority = P_STRIP;
         out.max_tons = SX_STRIP_OUT_CAP;
+        reads(mass, "loaded organic"); writes(org, "barren organic");
+        writes(g_product, "product liquor"); // off-spec push: wired in main
+        name_blob(&mass, "loaded-org buffer"); name_blob(&org, "barren-org bank");
         register_blob(&mass); register_blob(&wip); register_blob(&out); register_blob(&org);
     }
     void Behavior() {
@@ -1486,9 +1734,9 @@ class SxStrip : public Process {
                 // Purity gate on the BATCH (§3.4): (Pr+Nd+Dy)/Σ REE — Dy counts
                 // as product (magnets).
                 double wanted = wip.elem[2] + wip.elem[3] + wip.elem[4];
-                recycle_batch = g_sx_recycle_on && (sum > SX_EPS)
-                              && (wanted < g_sx_purity_target * sum);
-                if (recycle_batch) g_sx_recycled += sum;
+                recycle_batch = cfg.sx_recycle_on && (sum > SX_EPS)
+                              && (wanted < cfg.sx_purity_target * sum);
+                if (recycle_batch) recycled += sum;
 
                 for (int e = 0; e < N_ELEMS; e++) {
                     out.elem[e] += wip.elem[e];
@@ -1498,9 +1746,9 @@ class SxStrip : public Process {
                 wip.waste = 0;
                 ST_BARREN.Enter(this, 1); // slug-count mirror of the bank
 
-                if (g_csv) { // per-batch record: the raw series for E1/E3/E5
+                if (csv) { // per-batch record: the raw series for E1/E3/E5
                     double p = (sum > SX_EPS) ? wanted / sum : 1.0;
-                    fprintf(g_csv, "B,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%d\n",
+                    fprintf(csv, "B,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%d\n",
                             Time / DAY, sum, p,
                             out.elem[0], out.elem[1], out.elem[2],
                             out.elem[3], out.elem[4], recycle_batch ? 1 : 0);
@@ -1545,11 +1793,12 @@ class SxStrip : public Process {
 // retries next period. An ordinary source: stage 1's mixer treats it like any
 // tank, so no mixer carries pump logic.
 //////////////////////////////////////////////////////////////////////////////
-class ScrubPump : public Process {
+class ScrubPump : public SimNode {
   public:
     T_Mass hold; // holds at most one carrier slug
     T_Mass* stage1_tank;
-    ScrubPump() { hold.max_tons = SX_SCRUB_SLUG; Priority = P_PUMP; }
+    // stage1_tank (out) is wired in main() — the train's only liquor source.
+    ScrubPump() : SimNode("ScrubPump") { hold.max_tons = SX_SCRUB_SLUG; Priority = P_PUMP; }
     void Behavior() {
         for (;;) {
             if (hold.tons() <= SX_EPS) hold.waste += SX_SCRUB_SLUG;
@@ -1567,12 +1816,14 @@ class ScrubPump : public Process {
 // replacement. A killed stage behaves exactly like a failed one; it repairs
 // at --repair-at (default: never).
 //////////////////////////////////////////////////////////////////////////////
-class StageKiller : public Process {
+class StageKiller : public SimNode {
   public:
+    const T_Config& cfg; // experiment knobs: kill time
     SxStage* target = nullptr;
-    StageKiller() { Priority = P_KILLER; }
+    StageKiller(const T_Config& c) : SimNode("StageKiller"), cfg(c) { Priority = P_KILLER; }
+    // target is ctrl-wired in main() (the kill edge has no mass).
     void Behavior() {
-        double at = g_sx_kill_at_d * DAY;
+        double at = cfg.sx_kill_at_d * DAY;
         if (at > Time) Wait(at - Time);
         if (target->state == SxStage::S_DOWN) return; // already down: keep its own repair clock
         target->killed = true;
@@ -1591,15 +1842,24 @@ class StageKiller : public Process {
 // disruptions (renewal onsets, lognormal lengths) slip the stream to recovery.
 // A full silo skips the lot (the truck goes elsewhere — volume is not made up).
 //////////////////////////////////////////////////////////////////////////////
-class OxSupplier : public Process {
+class OxSupplier : public SimNode {
   public:
     T_Chem_Mass silo;         // the acid tonnage itself, cap = silo
     double planned_rate = OX_TARGET / OX_CATCHUP_DAYS; // t/d the contract delivers
                               // (starts at the fill-the-silo rate — a new plant's
                               //  first order; the review takes over from there)
     double disrupted_until = -1.0;    // active supply-event horizon
+    double burned = 0;        // cumulative oxalic-acid burn — written by the
+                              // precipitation (it burns the acid), read by our
+                              // own trailing-burn review
     double burn_snap = 0, last_review = 0; // trailing-burn bookkeeping
-    OxSupplier() { silo.max_tons = OX_SILO_CAP; Priority = P_OXSUP; }
+    OxSupplier() : SimNode("OxSupplier") {
+        silo.max_tons = OX_SILO_CAP;
+        Priority = P_OXSUP;
+        writes(silo, "oxalic silo");
+        name_blob(&silo, "oxalic silo");
+        register_chem_blob(&silo);
+    }
     void Behavior() {
         double next_event  = Time + Exponential(OX_EVENT_MEAN);   // disruption clock
         double next_review = Time + OX_REVIEW_PERIOD;              // procurement clock
@@ -1617,14 +1877,14 @@ class OxSupplier : public Process {
             }
             if (Time >= next_review - 1e-9) { // the S&OP review
                 double window = std::max(1.0, Time - last_review); // days
-                double burn = (g_ox_burned - burn_snap) / window; // t/d trailing
+                double burn = (burned - burn_snap) / window; // t/d trailing
                 double want = burn + (OX_TARGET - silo.chem) / OX_CATCHUP_DAYS;
                 // The contract's band: a trickle floor (a live contract ships
                 // something) and a string-length cap (~3x burn — like the
                 // acid contract's car-count cap; a hard 0.8-1.25x band around
                 // trailing burn would deadlock ramp-up, when burn is 0).
                 planned_rate = std::clamp(want, OX_MIN_RATE, OX_MAX_RATE);
-                burn_snap = g_ox_burned;
+                burn_snap = burned;
                 last_review = Time;
                 next_review = Time + OX_REVIEW_PERIOD;
             }
@@ -1651,15 +1911,18 @@ class OxSupplier : public Process {
 // cannot prefer Nd over Pr). DONE_BLOCKED holds the campaign inside while the
 // cake store is full.
 //////////////////////////////////////////////////////////////////////////////
-class Precip : public Process {
+class Precip : public SimNode {
   public:
     T_Mass wip;  // the reactor charge (pure REO — the liquor carries no carrier)
     T_Mass out; // the cake store
     bool busy = false;
-    Precip() {
+    Precip() : SimNode("Precip") {
         wip.max_tons = PRECIP_MAX_CAMPAIGN;
         out.max_tons = CAKE_CAP;
         Priority = P_PRECIP;
+        reads(g_product, "didymium liquor"); writes(out, "oxalate cake");
+        writes(g_effluent, "mother liquor"); // the silo read: wired in main
+        name_blob(&out, "cake store");
         register_blob(&wip); register_blob(&out);
     }
     void Behavior() {
@@ -1702,7 +1965,7 @@ class Precip : public Process {
                 // deliver less than requested — the scrap-loop bug did exactly
                 // that, and the inflated burn book misled the supplier's review).
                 g_oxsup->silo.chem -= a * moved;
-                g_ox_burned += a * moved; // the burn book the review reads
+                g_oxsup->burned += a * moved; // the burn book the review reads
 
                 double rate = Triag(PRECIP_RATE_MID, PRECIP_RATE_MIN, PRECIP_RATE_MAX);
                 Wait(moved / rate); // days (model time unit)
@@ -1720,16 +1983,18 @@ class Precip : public Process {
 // (oxalate radical + crystal water) leaves the books as CO2 + H2O off-gas.
 // DONE_BLOCKED holds the charge while the oxide store is full.
 //////////////////////////////////////////////////////////////////////////////
-class Calcine : public Process {
+class Calcine : public SimNode {
   public:
     T_Mass wip;  // the kiln charge
     T_Mass out; // the oxide store (elem + oxygen waste)
     bool busy = false;
     T_Mass* src; // the cake store (precip's out)
-    Calcine() {
+    Calcine() : SimNode("Calcine") {
         wip.max_tons = CALCINE_MAX_CAMPAIGN;
         out.max_tons = OXIDE_CAP;
         Priority = P_CALCINE;
+        writes(out, "didymium oxide"); // src (cake store): wired in main
+        name_blob(&out, "oxide store");
         register_blob(&wip); register_blob(&out);
     }
     void Behavior() {
@@ -1780,21 +2045,26 @@ class Calcine : public Process {
 // the campaign is re-worked after the repair. DONE_BLOCKED holds the tap
 // while the ingot store is full (Zone-5 back-pressure hook).
 //////////////////////////////////////////////////////////////////////////////
-class ReductFurnace : public Process {
+class ReductFurnace : public SimNode {
   public:
     enum E_State { R_IDLE, R_FINISH, R_DOWN };
     int idx;       // 0-based furnace number
+    const T_Config& cfg; // experiment knobs: rebuild TBF/TTR
     E_State state = R_IDLE;
     E_State prev_state = R_IDLE; // state to resume after a rebuild
     T_Mass wip;    // the cell charge (oxide: elem + oxygen waste)
+    double kwh = 0; // this furnace's cumulative electrolysis energy (KPI —
+                    // the report sums the potline)
     Facility* fac; // utilization meter (busy or broken)
-    ReductFurnace(int i) : idx(i) {
+    ReductFurnace(int i, const T_Config& c) : SimNode("ReductFurnace"), idx(i), cfg(c) {
         Priority = P_REDUCT; // identical furnaces: FIFO within priority
         // The charge is elem + oxide oxygen: a MAX_CAMPAIGN elem charge weighs
         // MAX_CAMPAIGN·(1+OXYGEN_FACTOR) total tons (the cap must not clamp it).
         wip.max_tons = REDUCT_MAX_CAMPAIGN * (1.0 + OXYGEN_FACTOR);
+        writes(g_metal, "ingots"); writes(g_slag, "sludge"); // oxide read: wired in main
         char nm[32];
         snprintf(nm, sizeof(nm), "Reduction furnace %d", idx + 1);
+        SetName(nm);
         fac = new Facility(nm);
         register_blob(&wip);
     }
@@ -1830,7 +2100,7 @@ class ReductFurnace : public Process {
                     wip.elem[el] = 0;
                 }
                 wip.waste = 0; // oxide oxygen leaves as CO/CO2 off-gas
-                g_red_kwh += metal * 1000.0 * REDUCT_KWH_PER_KG; // energy KPI [W]
+                kwh += metal * 1000.0 * REDUCT_KWH_PER_KG; // energy KPI [W]
                 ST_RED_BATCH(metal);
                 ST_RED_YIELD(eta);
 
@@ -1857,9 +2127,9 @@ class ReductFurnace : public Process {
 
             // Cell rebuilds strike while running (§2.3): memoryless hazard
             // integrated over exactly this campaign — the SxStage pattern.
-            double tbf = Exponential(g_red_tbf_d * DAY);
+            double tbf = Exponential(cfg.red_tbf_d * DAY);
             if (tbf < dur) {
-                double ttr = g_red_ttr_d * DAY * Logar(0.0, REDUCT_TTR_SIGMA);
+                double ttr = cfg.red_ttr_d * DAY * Logar(0.0, REDUCT_TTR_SIGMA);
                 prev_state = R_FINISH;
                 state = R_DOWN;
                 Wait(ttr);
@@ -1878,24 +2148,29 @@ class ReductFurnace : public Process {
 // AdditiveSupplier — imported Dy metal: the leanest source in the model (a
 // strategic metal, not a bulk commodity): memoryless shipping gaps, whole
 // lots into g_additives. Each lot CREATES REE tons outside the ore chain —
-// g_reo_imported is the second book of the conservation assert.
+// reo_imported is the second book of the conservation assert.
 //////////////////////////////////////////////////////////////////////////////
-class AdditiveSupplier : public Process {
+class AdditiveSupplier : public SimNode {
   public:
-    AdditiveSupplier() { Priority = P_ADDSUP; }
+    double reo_imported = 0; // REE tons created outside the ore chain — the
+                             // conservation assert's second book
+    AdditiveSupplier() : SimNode("AdditiveSupplier") {
+        Priority = P_ADDSUP;
+        writes(g_additives, "imported Dy");
+    }
     void Behavior() {
         // Opening stock: one lot on hand before the line starts (a new plant
         // buys its Dy feedstock first). Creates REE outside the ore chain —
-        // g_reo_imported is the conservation assert's second book.
+        // reo_imported is the conservation assert's second book.
         g_additives.elem[ADDITIVE_ELEM] += ADDITIVE_LOT_TONS;
-        g_reo_imported += ADDITIVE_LOT_TONS;
+        reo_imported += ADDITIVE_LOT_TONS;
         for (;;) {
             if (g_additives.reo() < ADDITIVE_REORDER) {
                 // Purchase order placed; the lot lands after a memoryless
                 // shipping delay — the availability hazard.
                 Wait(Exponential(ADDITIVE_LEAD_MEAN));
                 g_additives.elem[ADDITIVE_ELEM] += ADDITIVE_LOT_TONS;
-                g_reo_imported += ADDITIVE_LOT_TONS;
+                reo_imported += ADDITIVE_LOT_TONS;
             } else {
                 Wait(DAY); // procurement checks the stock daily
             }
@@ -1912,18 +2187,23 @@ class AdditiveSupplier : public Process {
 // is the first yield step: the (1-s) slice of elem AND waste goes to the
 // scrap store. Failures: crucible/vacuum — the SxStage hazard pattern.
 //////////////////////////////////////////////////////////////////////////////
-class AlloyFurnace : public Process {
+class AlloyFurnace : public SimNode {
   public:
     enum E_State { A_IDLE, A_FINISH, A_DOWN };
+    const T_Config& cfg; // experiment knobs: Dy target fraction
     E_State state = A_IDLE;
     E_State prev_state = A_IDLE;
+    double additive_used = 0; // cumulative Dy additive charged to alloys
     T_Mass wip;   // the melt charge (REE elem + Fe/B waste)
     T_Mass out;   // the alloy flake store
     Facility* fac;
-    AlloyFurnace() {
+    AlloyFurnace(const T_Config& c) : SimNode("AlloyFurnace"), cfg(c) {
         Priority = P_ALLOY;
         wip.max_tons = ALLOY_MAX_INGOTS / ALLOY_REE_FRAC;
         out.max_tons = FLAKE_CAP;
+        reads(g_metal, "ingots"); reads(g_additives, "Dy additive");
+        writes(out, "alloy flakes"); writes(g_scrap, "melt slag");
+        name_blob(&out, "flake store");
         fac = new Facility("Alloy melt + strip cast");
         register_blob(&wip); register_blob(&out);
     }
@@ -1974,7 +2254,7 @@ class AlloyFurnace : public Process {
             // Additive precondition: the Dy target for THIS alloy mass,
             // minus what the didymium itself carries (its ~0.6 % Dy).
             double dy_in_ingots = take * (g_metal.elem[ADDITIVE_ELEM] / std::max(g_metal.reo(), 1e-9));
-            double dy_target = g_alloy_dy_frac * alloy_t;
+            double dy_target = cfg.alloy_dy_frac * alloy_t;
             double dy_add = std::max(0.0, dy_target - dy_in_ingots);
             if (g_additives.elem[ADDITIVE_ELEM] < dy_add - SX_EPS) { Wait(POLL); continue; }
 
@@ -1983,7 +2263,7 @@ class AlloyFurnace : public Process {
             if (dy_add > SX_EPS) {
                 g_additives.elem[ADDITIVE_ELEM] -= dy_add;
                 wip.elem[ADDITIVE_ELEM] += dy_add;
-                g_additive_used += dy_add;
+                additive_used += dy_add;
             }
             wip.waste += alloy_t - wip.reo(); // Fe/B charged (bulk, unbooked)
 
@@ -2010,16 +2290,18 @@ class AlloyFurnace : public Process {
 // aggregated (the plant-level cycle convention). 3 % ultrafine powder loss
 // [W] to the scrap store; the rest lands in the green-compact store.
 //////////////////////////////////////////////////////////////////////////////
-class MillPress : public Process {
+class MillPress : public SimNode {
   public:
     T_Mass wip;  // the powder lot in progress
     T_Mass out; // green compacts
     bool busy = false;
     T_Mass* src; // the flake store (alloy furnace's out)
-    MillPress() {
+    MillPress() : SimNode("MillPress") {
         Priority = P_MILL;
         wip.max_tons = MILL_MAX_CAMPAIGN;
         out.max_tons = GREEN_CAP;
+        writes(out, "green compacts"); writes(g_scrap, "ultrafine"); // src: wired in main
+        name_blob(&out, "green store");
         register_blob(&wip); register_blob(&out);
     }
     void Behavior() {
@@ -2061,7 +2343,7 @@ class MillPress : public Process {
 // them share the green store and the blocks store). 2.5 % defective
 // blocks [W] to the scrap store. Vacuum-leak failures (the classic).
 //////////////////////////////////////////////////////////////////////////////
-class SinterFurnace : public Process {
+class SinterFurnace : public SimNode {
   public:
     enum E_State { SI_IDLE, SI_FINISH, SI_DOWN };
     int idx;
@@ -2069,11 +2351,13 @@ class SinterFurnace : public Process {
     E_State prev_state = SI_IDLE;
     T_Mass wip;
     Facility* fac;
-    SinterFurnace(int i) : idx(i) {
+    SinterFurnace(int i) : SimNode("SinterFurnace"), idx(i) {
         Priority = P_SINTER; // identical furnaces: FIFO within priority
         wip.max_tons = SINTER_MAX_CAMPAIGN;
+        writes(g_blocks, "sintered blocks"); writes(g_scrap, "defects"); // flake read: wired in main
         char nm[32];
         snprintf(nm, sizeof(nm), "Sinter furnace %d", idx + 1);
+        SetName(nm);
         fac = new Facility(nm);
         register_blob(&wip);
     }
@@ -2146,13 +2430,16 @@ class SinterFurnace : public Process {
 // swarf] of the blocks (elem AND Fe/B waste) becomes finished magnets in
 // g_magnets; the rest is swarf to the scrap store.
 //////////////////////////////////////////////////////////////////////////////
-class Machining : public Process {
+class Machining : public SimNode {
   public:
+    const T_Config& cfg; // experiment knobs: machining-yield band
     T_Mass wip;
     bool busy = false;
-    Machining() {
+    Machining(const T_Config& c) : SimNode("Machining"), cfg(c) {
         Priority = P_MACH;
         wip.max_tons = MACH_MAX_CAMPAIGN;
+        reads(g_blocks, "sintered blocks");
+        writes(g_magnets, "magnets"); writes(g_scrap, "swarf");
         register_blob(&wip);
     }
     void Behavior() {
@@ -2160,11 +2447,11 @@ class Machining : public Process {
             if (busy) {
                 // DONE_BLOCKED while the scrap store cannot take this lot's
                 // swarf share (the magnets themselves are unbounded — MAG_OUT).
-                double y_mid = 0.5 * (g_mach_yield_min + g_mach_yield_max);
+                double y_mid = 0.5 * (cfg.mach_yield_min + cfg.mach_yield_max);
                 double scrap_in = wip.tons() * (1.0 - y_mid);
                 if (g_scrap.tons() + scrap_in > g_scrap.max_tons) { Wait(POLL); continue; }
 
-                double y = Triag(MACH_YIELD_MID, g_mach_yield_min, g_mach_yield_max);
+                double y = Triag(MACH_YIELD_MID, cfg.mach_yield_min, cfg.mach_yield_max);
                 double magnets = 0;
                 for (int el = 0; el < N_ELEMS; el++) {
                     double m = wip.elem[el] * y;
@@ -2205,25 +2492,29 @@ class Machining : public Process {
 // Cap-clamped push: a full product tank makes the loop hold its liquor
 // (it competes with the strip for tank space, as a real recycler would).
 //////////////////////////////////////////////////////////////////////////////
-class ScrapLoop : public Process {
+class ScrapLoop : public SimNode {
   public:
+    const T_Config& cfg; // experiment knobs: scrap recycle on/off
     T_Mass wip;
     bool busy = false;
+    double recycled = 0;  // cumulative scrap REE returned to liquor
     bool leached = false; // the map ran for this batch (it must run ONCE —
                           // re-applying it on every blocked push retry would
                           // bleed (1-r) of the remainder to the pond again
                           // and again until the liquor vanishes: the Z5.5-gate
                           // bug, found from recycled ≪ scrap-generated)
-    ScrapLoop() {
+    ScrapLoop(const T_Config& c) : SimNode("ScrapLoop"), cfg(c) {
         Priority = P_SCRAP;
         wip.max_tons = SCRAP_MAX_CAMPAIGN;
+        reads(g_scrap, "pooled scrap");
+        writes(g_product, "didymium liquor"); writes(g_pond, "leach residue");
         register_blob(&wip);
     }
     void Behavior() {
         for (;;) {
             if (busy) {
                 if (!leached) {
-                    double r = g_scrap_loop_on
+                    double r = cfg.scrap_loop_on
                         ? Triag(SCRAP_R_MID, SCRAP_R_MIN, SCRAP_R_MAX) : 0.0;
                     for (int el = 0; el < N_ELEMS; el++) {
                         double back = wip.elem[el] * r;
@@ -2246,7 +2537,7 @@ class ScrapLoop : public Process {
                         continue;
                     }
                     double moved = mass_move(wip, g_product, wip.reo());
-                    g_scrap_recycled += moved;
+                    recycled += moved;
                 }
                 leached = false;
                 busy = false;
@@ -2273,19 +2564,22 @@ class ScrapLoop : public Process {
 //////////////////////////////////////////////////////////////////////////////
 // Forward decls for the report helpers (defined below, after the classes).
 //////////////////////////////////////////////////////////////////////////////
-static void print_report();
-static void sx_train_inventory(double* train, double* product, double* raff);
+static void print_report(const T_Config& cfg);
+static void sx_train_inventory(const T_Config& cfg, double* train, double* product, double* raff);
 
 //////////////////////////////////////////////////////////////////////////////
 // Reporter — the old log_report, every 30 days.
 //////////////////////////////////////////////////////////////////////////////
-class Reporter : public Process {
+class Reporter : public SimNode {
   public:
-    Reporter() { Priority = P_REPORTER; }
+    const T_Config& cfg;
+    Reporter(const T_Config& c) : SimNode("Reporter", /*observer=*/true), cfg(c) {
+        Priority = P_REPORTER;
+    }
     void Behavior() {
         for (;;) {
             Wait(30 * DAY);
-            print_report();
+            print_report(cfg);
         }
     }
 };
@@ -2296,9 +2590,14 @@ class Reporter : public Process {
 // composition, and the two pure sinks as cumulative snapshots — differencing
 // them gives the daily flows).
 //////////////////////////////////////////////////////////////////////////////
-class DailySampler : public Process {
+class DailySampler : public SimNode {
   public:
-    DailySampler() { Priority = P_SAMPLER; }
+    const T_Config& cfg; // experiment knobs (stage/furnace counts)
+    FILE* csv;           // optional experiment log (D records)
+    DailySampler(const T_Config& c, FILE* csv_)
+        : SimNode("DailySampler", /*observer=*/true), cfg(c), csv(csv_) {
+        Priority = P_SAMPLER;
+    }
     void Behavior() {
         for (;;) {
             record();
@@ -2325,7 +2624,7 @@ class DailySampler : public Process {
             S_BELTS(belts);
         }
         double train_reo, prod_reo, raff_reo;
-        sx_train_inventory(&train_reo, &prod_reo, &raff_reo);
+        sx_train_inventory(cfg, &train_reo, &prod_reo, &raff_reo);
         S_TRAIN(train_reo);
         S_PRODUCT(prod_reo);
         S_RAFF(raff_reo);
@@ -2340,35 +2639,35 @@ class DailySampler : public Process {
         S_SCRAP(g_scrap.tons());
         S_ADDSTOCK(g_additives.reo());
         int red_down = 0;
-        for (int i = 0; i < g_reduct_n; i++)
+        for (int i = 0; i < cfg.reduct_n; i++)
             if (g_furnace[i]->state == ReductFurnace::R_DOWN) red_down++;
         S_REDDOWN(red_down);
         int down = 0;
-        for (int i = 0; i < g_sx_n; i++)
+        for (int i = 0; i < cfg.sx_n; i++)
             if (g_mixer[i]->state == SxStage::S_DOWN) down++;
         S_DOWNCNT(down);
 
-        if (g_csv) {
+        if (csv) {
             T_Mass& pls = g_digest->out;
-            fprintf(g_csv, "D,%.4f", Time / DAY);
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", pls.tons(),
+            fprintf(csv, "D,%.4f", Time / DAY);
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", pls.tons(),
                     pls.elem[0], pls.elem[1], pls.elem[2], pls.elem[3], pls.elem[4]);
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_product.reo(),
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_product.reo(),
                     g_product.elem[0], g_product.elem[1], g_product.elem[2],
                     g_product.elem[3], g_product.elem[4]);
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_raffinate.reo(),
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_raffinate.reo(),
                     g_raffinate.elem[0], g_raffinate.elem[1], g_raffinate.elem[2],
                     g_raffinate.elem[3], g_raffinate.elem[4]);
             // Zone-4 series (v2 of the CSV, documented in the zone-4 doc):
             // oxide store, then metal ingots (each: total REO + per element).
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_calcine->out.reo(),
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_calcine->out.reo(),
                     g_calcine->out.elem[0], g_calcine->out.elem[1], g_calcine->out.elem[2],
                     g_calcine->out.elem[3], g_calcine->out.elem[4]);
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_metal.reo(),
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f", g_metal.reo(),
                     g_metal.elem[0], g_metal.elem[1], g_metal.elem[2],
                     g_metal.elem[3], g_metal.elem[4]);
             // Zone-5 series (v3): finished magnets (total + per element).
-            fprintf(g_csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n", g_magnets.reo(),
+            fprintf(csv, ",%.4f,%.4f,%.4f,%.4f,%.4f,%.4f\n", g_magnets.reo(),
                     g_magnets.elem[0], g_magnets.elem[1], g_magnets.elem[2],
                     g_magnets.elem[3], g_magnets.elem[4]);
         }
@@ -2379,9 +2678,9 @@ class DailySampler : public Process {
 // Zone-3 summary (spec §6 P1) — the numbers the experiments read: train REO
 // inventory, product tonnage, raffinate.
 //////////////////////////////////////////////////////////////////////////////
-static void sx_train_inventory(double* train, double* product, double* raff) {
+static void sx_train_inventory(const T_Config& cfg, double* train, double* product, double* raff) {
     double t = 0;
-    for (int i = 0; i < g_sx_n; i++) {
+    for (int i = 0; i < cfg.sx_n; i++) {
         t += g_liq[i].reo() + g_spg[i].reo();
         t += g_mixer[i]->wip.reo() + g_mixer[i]->mass.reo();
     }
@@ -2397,7 +2696,7 @@ static void sx_train_inventory(double* train, double* product, double* raff) {
 //////////////////////////////////////////////////////////////////////////////
 // Report — the old log_report (console, every 30 days + at the end).
 //////////////////////////////////////////////////////////////////////////////
-static void print_report() {
+static void print_report(const T_Config& cfg) {
     Print("day %.1f\n", Time / DAY);
 
     Print("  %-7s%.1f\n",   "mine0", g_miner->pad.tons());
@@ -2429,7 +2728,7 @@ static void print_report() {
         for (int c = 0; c < MAX_BELT_CELLS; c++) belt_tons += g_belt_pls->belt[c].tons();
         Print("  %-7s%.1f\n", "belt2", belt_tons);
     }
-    for (int s = 0; s < g_sx_n; s++) {
+    for (int s = 0; s < cfg.sx_n; s++) {
         Print("  %-7s%.1f\n", (std::string("sxL") + (s < 9 ? "0" : "") + std::to_string(s + 1)).c_str(),
               g_liq[s].tons());
         Print("  %-7s%.1f\n", (std::string("sxS") + (s < 9 ? "0" : "") + std::to_string(s + 1)).c_str(),
@@ -2448,7 +2747,8 @@ static void print_report() {
     Print("  %-7s%.1f\n", "raffinate", g_raffinate.tons());
     Print("  %-7s%.1f\n", "product", g_product.tons());
     Print("  %-7s%.1f\n", "pump0", g_pump->hold.tons());
-    Print("  %-7s%.1f\n", "add", g_additives.tons());    Print("  %-7s%.1f  (rate %.2f t/d%s)\n", "oxacid0", g_oxsup->silo.chem,
+    Print("  %-7s%.1f\n", "add", g_additives.tons());
+    Print("  %-7s%.1f  (rate %.2f t/d%s)\n", "oxacid0", g_oxsup->silo.chem,
           g_oxsup->planned_rate,
           (Time < g_oxsup->disrupted_until) ? "  DISRUPTED" : "");
     Print("  %-7s%.1f/%.1f%s\n", "prec0", g_precip->wip.tons(), g_precip->out.tons(),
@@ -2456,7 +2756,7 @@ static void print_report() {
     Print("  %-7s%.1f/%.1f%s\n", "calc0", g_calcine->wip.tons(), g_calcine->out.tons(),
           g_calcine->busy ? "  busy" : "");
     Print("  %-7s%.1f\n", "effl", g_effluent.tons());
-    for (int i = 0; i < g_reduct_n; i++) {
+    for (int i = 0; i < cfg.reduct_n; i++) {
         char nm[8];
         snprintf(nm, sizeof(nm), "red%d", i);
         Print("  %-7s%.1f%s\n", nm, g_furnace[i]->wip.tons(),
@@ -2482,12 +2782,12 @@ static void print_report() {
     Print("  %-7s%.1f\n", "magnets", g_magnets.tons());
 
     double train, prod_reo, raff_reo;
-    sx_train_inventory(&train, &prod_reo, &raff_reo);
+    sx_train_inventory(cfg, &train, &prod_reo, &raff_reo);
     double purity = prod_reo > SX_EPS
         ? (g_product.elem[2] + g_product.elem[3] + g_product.elem[4]) / prod_reo : 0.0;
     Print("  sx     train %.1f t REO | product %.1f t @ %.1f %% | raffinate %.1f t"
           " | offspec recycled %.1f t\n",
-          train, prod_reo, 100.0 * purity, raff_reo, g_sx_recycled);
+          train, prod_reo, 100.0 * purity, raff_reo, g_strip->recycled);
 
     // Zone-4 KPI line: oxide + metal, yields, energy.
     {
@@ -2497,11 +2797,13 @@ static void print_report() {
         double met_reo = g_metal.reo();
         double met_purity = met_reo > SX_EPS
             ? (g_metal.elem[2] + g_metal.elem[3] + g_metal.elem[4]) / met_reo : 0.0;
+        double kwh = 0;
+        for (int i = 0; i < cfg.reduct_n; i++) kwh += g_furnace[i]->kwh;
         Print("  z4     oxide %.1f t @ %.1f %% | metal %.1f t @ %.1f %% | slag REO %.1f t"
               " | cake %.1f t | effluent REE %.2f t | oxacid burn %.1f t | %.0f MWh\n",
               g_calcine->out.tons(), 100.0 * ox_purity, g_metal.tons(), 100.0 * met_purity,
-              g_slag.reo(), g_precip->out.tons(), g_effluent.reo(), g_ox_burned,
-              g_red_kwh / 1000.0);
+              g_slag.reo(), g_precip->out.tons(), g_effluent.reo(), g_oxsup->burned,
+              kwh / 1000.0);
     }
 
     // Zone-5 KPI line: the plant's product + the recycle loop.
@@ -2513,13 +2815,13 @@ static void print_report() {
         Print("  z5     magnets %.1f t (%.2f t/d, %.1f %% REE) | scrap %.1f t"
               " | recycled REE %.1f t | Dy additive %.2f t\n",
               g_magnets.tons(), g_magnets.tons() / days, 100.0 * mag_purity,
-              g_scrap.tons(), g_scrap_recycled, g_additive_used);
+              g_scrap.tons(), g_scraploop->recycled, g_alloy->additive_used);
     }
 
     // Global element books: every ton ever created — mined OR imported —
     // must still sit in some blob (zone 5's Dy lots added the second book).
     double books = all_reo_tons();
-    double mined_plus = g_reo_mined + g_reo_imported;
+    double mined_plus = g_miner->reo_mined + g_addsup->reo_imported;
     if (std::abs(books - mined_plus) > 1e-6 * std::max(1.0, mined_plus)) {
         Print("[assert] REO conservation broken by a mass map "
               "(books %.6f vs mined+imported %.6f)\n", books, mined_plus);
@@ -2532,35 +2834,42 @@ static void print_report() {
 //////////////////////////////////////////////////////////////////////////////
 int main(int argc, char** argv) {
     // Experiment flags (spec §5): compile-time structure, runtime values.
-    // Stage numbers are 1-based; times are days (ttr: hours).
+    // Stage numbers are 1-based; times are days (ttr: hours). Everything
+    // lands in one T_Config instance, const for the rest of the run; the
+    // seed, end time and csv path are run-once values local to main().
+    T_Config cfg;
+    i64 seed = SEED;
+    i64 end_days = 5 * 365;
     const char* csv_path = nullptr;
+    bool topo_dump = false; // --topology: print the runtime node/connection graph
     for (int i = 1; i < argc; i++) {
         const char* a = argv[i];
         auto val = [&]() -> const char* {
             if (++i >= argc) { fprintf(stderr, "[flags] missing value after %s\n", a); exit(1); }
             return argv[i];
         };
-        if      (!strcmp(a, "--stages"))     g_sx_n  = atoi(val());
-        else if (!strcmp(a, "--feed-stage")) g_sx_feed = atoi(val());
-        else if (!strcmp(a, "--purity"))     g_sx_purity_target = atof(val());
-        else if (!strcmp(a, "--kill-stage")) g_sx_kill_stage = atoi(val());
-        else if (!strcmp(a, "--kill-at"))    g_sx_kill_at_d  = atof(val());
-        else if (!strcmp(a, "--repair-at"))  g_sx_repair_at_d = atof(val());
-        else if (!strcmp(a, "--tbf"))        g_sx_tbf_d = atof(val());
-        else if (!strcmp(a, "--ttr"))        g_sx_ttr_h = atof(val());
-        else if (!strcmp(a, "--reduct"))     g_reduct_n = atoi(val());
-        else if (!strcmp(a, "--red-tbf"))     g_red_tbf_d = atof(val());
-        else if (!strcmp(a, "--red-ttr"))     g_red_ttr_d = atof(val());
-        else if (!strcmp(a, "--dy-frac"))     g_alloy_dy_frac = atof(val());
+        if      (!strcmp(a, "--stages"))     cfg.sx_n  = atoi(val());
+        else if (!strcmp(a, "--feed-stage")) cfg.sx_feed = atoi(val());
+        else if (!strcmp(a, "--purity"))     cfg.sx_purity_target = atof(val());
+        else if (!strcmp(a, "--kill-stage")) cfg.sx_kill_stage = atoi(val());
+        else if (!strcmp(a, "--kill-at"))    cfg.sx_kill_at_d  = atof(val());
+        else if (!strcmp(a, "--repair-at"))  cfg.sx_repair_at_d = atof(val());
+        else if (!strcmp(a, "--tbf"))        cfg.sx_tbf_d = atof(val());
+        else if (!strcmp(a, "--ttr"))        cfg.sx_ttr_h = atof(val());
+        else if (!strcmp(a, "--reduct"))     cfg.reduct_n = atoi(val());
+        else if (!strcmp(a, "--red-tbf"))     cfg.red_tbf_d = atof(val());
+        else if (!strcmp(a, "--red-ttr"))     cfg.red_ttr_d = atof(val());
+        else if (!strcmp(a, "--dy-frac"))     cfg.alloy_dy_frac = atof(val());
         else if (!strcmp(a, "--mach-yield")) {
             double y = atof(val());
-            g_mach_yield_min = y - 0.06;
-            g_mach_yield_max = y + 0.06;
+            cfg.mach_yield_min = y - 0.06;
+            cfg.mach_yield_max = y + 0.06;
         }
-        else if (!strcmp(a, "--no-scrap"))    g_scrap_loop_on = false;
-        else if (!strcmp(a, "--seed"))       g_seed = atoll(val());
-        else if (!strcmp(a, "--end"))        g_end_days = atoll(val());
-        else if (!strcmp(a, "--no-recycle")) g_sx_recycle_on = false;
+        else if (!strcmp(a, "--no-scrap"))    cfg.scrap_loop_on = false;
+        else if (!strcmp(a, "--topology"))    topo_dump = true;
+        else if (!strcmp(a, "--seed"))       seed = atoll(val());
+        else if (!strcmp(a, "--end"))        end_days = atoll(val());
+        else if (!strcmp(a, "--no-recycle")) cfg.sx_recycle_on = false;
         else if (!strcmp(a, "--csv"))        csv_path = val();
         else {
             fprintf(stderr, "[flags] unknown argument '%s' "
@@ -2570,55 +2879,64 @@ int main(int argc, char** argv) {
         }
     }
 
-    if (g_sx_n < 2 || g_sx_n > MAX_STAGES) {
+    if (cfg.sx_n < 2 || cfg.sx_n > MAX_STAGES) {
         fprintf(stderr, "--stages: need at least a scrub and an extract stage (max %d)\n",
                 MAX_STAGES);
         exit(1);
     }
-    if (g_sx_feed < 2 || g_sx_feed > g_sx_n) {
+    if (cfg.sx_feed < 2 || cfg.sx_feed > cfg.sx_n) {
         fprintf(stderr, "--feed-stage must sit inside the train\n");
         exit(1);
     }
-    if (g_sx_purity_target <= 0.0 || g_sx_purity_target >= 1.0) {
+    if (cfg.sx_purity_target <= 0.0 || cfg.sx_purity_target >= 1.0) {
         fprintf(stderr, "--purity out of range\n");
         exit(1);
     }
-    if (g_sx_kill_stage > g_sx_n) {
+    if (cfg.sx_kill_stage > cfg.sx_n) {
         fprintf(stderr, "--kill-stage: no such stage\n");
         exit(1);
     }
-    if (g_reduct_n < 1 || g_reduct_n > REDUCT_MAX_N) {
+    if (cfg.reduct_n < 1 || cfg.reduct_n > REDUCT_MAX_N) {
         fprintf(stderr, "--reduct: need 1..%d furnaces\n", REDUCT_MAX_N);
         exit(1);
     }
-    if (g_alloy_dy_frac < 0.0 || g_alloy_dy_frac > 0.05) {
+    if (cfg.alloy_dy_frac < 0.0 || cfg.alloy_dy_frac > 0.05) {
         fprintf(stderr, "--dy-frac out of range (0..0.05)\n");
         exit(1);
     }
-    if (g_mach_yield_min <= 0.3 || g_mach_yield_max >= 1.0) {
+    if (cfg.mach_yield_min <= 0.3 || cfg.mach_yield_max >= 1.0) {
         fprintf(stderr, "--mach-yield out of range\n");
         exit(1);
     }
 
     // RNG: install mt19937_64 as SIMLIB's base generator (see top comment).
-    g_rng.seed((unsigned long long)g_seed);
+    g_rng.seed((unsigned long long)seed);
     SetBaseRandomGenerator(mt_random);
 
+    FILE* csv = nullptr;
     if (csv_path) {
-        g_csv = fopen(csv_path, "w");
-        if (g_csv) fprintf(g_csv, "type,day,tons,purity,La,Ce,Pr,Nd,Dy,offspec\n");
+        csv = fopen(csv_path, "w");
+        if (csv) fprintf(csv, "type,day,tons,purity,La,Ce,Pr,Nd,Dy,offspec\n");
         else fprintf(stderr, "[csv] could not open '%s'\n", csv_path);
     }
 
     Print("IMS-T8 rare-earth chain — SIMLIB port of main.cpp\n");
 
-    Init(0.0, (double)g_end_days * DAY);
+    Init(0.0, (double)end_days * DAY);
 
     // Register the shared sinks first so every constructor can rely on them.
-    register_blob(&g_dam); register_blob(&g_pond);
-    register_blob(&g_raffinate); register_blob(&g_product); register_blob(&g_additives);
-    register_blob(&g_effluent); register_blob(&g_slag); register_blob(&g_metal);
-    register_blob(&g_magnets); register_blob(&g_scrap); register_blob(&g_blocks);
+    // name_blob is cosmetic — the topology's join key is the blob pointer.
+    register_blob(&g_dam);       name_blob(&g_dam, "tailings dam");
+    register_blob(&g_pond);      name_blob(&g_pond, "residue pond");
+    register_blob(&g_raffinate); name_blob(&g_raffinate, "raffinate");
+    register_blob(&g_product);   name_blob(&g_product, "product tank");
+    register_blob(&g_additives); name_blob(&g_additives, "Dy additive store");
+    register_blob(&g_effluent);  name_blob(&g_effluent, "effluent");
+    register_blob(&g_slag);      name_blob(&g_slag, "electrolysis sludge");
+    register_blob(&g_metal);     name_blob(&g_metal, "ingot store");
+    register_blob(&g_magnets);   name_blob(&g_magnets, "magnets");
+    register_blob(&g_scrap);     name_blob(&g_scrap, "scrap store");
+    register_blob(&g_blocks);    name_blob(&g_blocks, "blocks store");
     g_blocks.max_tons = BLOCKS_CAP; // shared sintered-blocks store
     g_scrap.max_tons  = SCRAP_CAP;  // pooled zone-5 losses
     // Zone 4 turns the didymium store into a capped feed tank — the first
@@ -2630,24 +2948,32 @@ int main(int argc, char** argv) {
     // pipe, the S&OP scrum and the disruption clock, wired statically here.
     g_miner   = new Miner;
     g_chem    = new ChemSupplier;
-    g_scrum   = new ChemScrum;   g_scrum->src = g_chem;
+    g_scrum   = new ChemScrum;
+    g_scrum->wire(g_scrum->src, g_chem, "sets chem_cars");        // control edge
     g_disrupt = new ChemDisruption;
-    g_truck   = new HaulTruck;   g_truck->pad = &g_miner->pad;
-    g_crusher = new Crusher;     g_truck->crusher_feed = &g_crusher->feed;
+    g_disrupt->wire(g_disrupt->src, g_chem, "suspends timetable"); // control edge
+    g_truck   = new HaulTruck;
+    g_truck->wire(g_truck->pad, &g_miner->pad, DIR_IN, "ROM pad");
+    g_crusher = new Crusher;
+    g_truck->wire(g_truck->crusher_feed, &g_crusher->feed, DIR_OUT, "crusher feed");
     g_flot    = new Flotation;
     g_belt_ore  = new Conveyor("Belt conveyor", &g_crusher->out, &g_flot->feed);
     g_belt_conc = new Conveyor("Concentrate belt", &g_flot->out, nullptr);
-    g_pipe      = new ChemPipe;  g_pipe->src_tank = &g_chem->tank;
+    g_pipe      = new ChemPipe;
+    g_pipe->wire(g_pipe->src_tank, &g_chem->tank, DIR_IN, "acid tank farm");
+    g_scrum->reads(g_chem->tank, "tank level"); // the deficit term reads the farm
     g_digest    = new Digest;
-    g_pipe->dst_tank = &g_digest->acid;
-    g_belt_conc->dst = &g_digest->feed;
+    g_scrum->wire(g_scrum->dig, g_digest, "reads acid burn"); // control edge
+    g_pipe->wire(g_pipe->dst_tank, &g_digest->acid, DIR_OUT, "acid day tank");
+    g_belt_conc->wire(g_belt_conc->dst, &g_digest->feed, DIR_OUT, "digest feed");
     g_belt_pls  = new Conveyor("PLS belt", &g_digest->out, nullptr); // dst wired below
 
-    register_blob(&g_miner->pad); register_blob(&g_truck->box);
+    register_blob(&g_miner->pad); name_blob(&g_miner->pad, "ROM pad");
+    register_blob(&g_truck->box); name_blob(&g_truck->box, "truck box");
 
     // Zone 3 — the solvent-extraction train: each stage is a liquor tank L(i),
     // a sponge tank O(i) and a mixer M(i), created in train order.
-    for (int s = 0; s < g_sx_n; s++) {
+    for (int s = 0; s < cfg.sx_n; s++) {
         g_liq[s].max_tons = (s == 0) ? SX_SCRUB_SLUG : SX_AQ_CAP;
         //            ^ stage 1's tank holds exactly ONE pump pulse — the pump's
         //              slug passes through intact; a full tank triggers the
@@ -2661,23 +2987,28 @@ int main(int argc, char** argv) {
         g_spg[s].waste = SX_W_ORG;
         if (s >= 16) g_spg[s].waste += SX_W_ORG; // extra solvent on the extraction side
         register_blob(&g_liq[s]); register_blob(&g_spg[s]);
+        char nm[16]; // names for the topology dump
+        snprintf(nm, sizeof(nm), "sxL%02d", s + 1); name_blob(&g_liq[s], nm);
+        snprintf(nm, sizeof(nm), "sxS%02d", s + 1); name_blob(&g_spg[s], nm);
     }
-    for (int s = 0; s < g_sx_n; s++) g_mixer[s] = new SxStage(s);
+    for (int s = 0; s < cfg.sx_n; s++) g_mixer[s] = new SxStage(s, cfg);
 
-    g_strip         = new SxStrip;
+    g_strip         = new SxStrip(cfg, csv);
     g_ferry_loaded  = new SxFerry(SxFerry::FERRY_LOADED,  SX_FERRY_LOADED_TAU,  "Loaded-org ferry");
     g_ferry_barren  = new SxFerry(SxFerry::FERRY_BARREN,  SX_FERRY_BARREN_TAU,  "Barren-org ferry");
     g_ferry_recycle = new SxFerry(SxFerry::FERRY_RECYCLE, SX_FERRY_RECYCLE_TAU, "Off-spec recycle");
-    g_ferry_loaded->src_blob = &g_spg[0];          // stage 1's sponge tank
-    g_ferry_loaded->dst_blob = &g_strip->mass;     // strip's loaded buffer
-    g_ferry_barren->src_blob = &g_strip->org;      // strip's barren bank
-    g_ferry_barren->dst_blob = &g_spg[g_sx_n - 1]; // stage N's sponge tank
-    g_ferry_recycle->dst_blob = &g_liq[g_sx_feed - 1]; // stage F's liquor tank
-    g_pump = new ScrubPump; g_pump->stage1_tank = &g_liq[0];
+    g_ferry_loaded->wire(g_ferry_loaded->src_blob, &g_spg[0], DIR_IN, "stage-1 sponge");
+    g_ferry_loaded->wire(g_ferry_loaded->dst_blob, &g_strip->mass, DIR_OUT, "loaded buffer");
+    g_ferry_barren->wire(g_ferry_barren->src_blob, &g_strip->org, DIR_IN, "barren bank");
+    g_ferry_barren->wire(g_ferry_barren->dst_blob, &g_spg[cfg.sx_n - 1], DIR_OUT, "stage-N sponge");
+    g_ferry_recycle->wire(g_ferry_recycle->dst_blob, &g_liq[cfg.sx_feed - 1], DIR_OUT, "stage-F liquor");
+    g_strip->writes(g_ferry_recycle->hold, "off-spec liquor"); // the strip pushes the cargo
+    g_pump = new ScrubPump;
+    g_pump->wire(g_pump->stage1_tank, &g_liq[0], DIR_OUT, "stage-1 liquor");
 
     // PLS pushes straight into stage F's liquor tank (spec §4: processors pull
     // nothing from stores; deliveries land in the tank its mixer polls).
-    g_belt_pls->dst = &g_liq[g_sx_feed - 1];
+    g_belt_pls->wire(g_belt_pls->dst, &g_liq[cfg.sx_feed - 1], DIR_OUT, "stage-F liquor");
 
     // Zone 4 — oxides and metal: oxalic-acid stream feeds the precipitation,
     // whose cake feeds the calcination, whose oxide store feeds the reduction
@@ -2686,30 +3017,37 @@ int main(int argc, char** argv) {
     g_metal.max_tons = METAL_CAP;
     g_oxsup    = new OxSupplier;
     g_precip   = new Precip;
-    g_calcine  = new Calcine; g_calcine->src = &g_precip->out;
-    for (int i = 0; i < g_reduct_n; i++) g_furnace[i] = new ReductFurnace(i);
+    g_precip->reads(g_oxsup->silo, "oxalic silo"); // reagent precondition
+    g_calcine  = new Calcine;
+    g_calcine->wire(g_calcine->src, &g_precip->out, DIR_IN, "cake store");
+    for (int i = 0; i < cfg.reduct_n; i++) {
+        g_furnace[i] = new ReductFurnace(i, cfg);
+        g_furnace[i]->reads(g_calcine->out, "oxide store");
+    }
 
     // Zone 5 — the magnet line: imported Dy + didymium ingots -> alloy
     // flakes -> powder/green compacts -> sintered blocks -> finished
     // magnets, with all yield losses pooling into the scrap store and the
     // leach loop returning them as didymium liquor to the product tank.
     g_addsup   = new AdditiveSupplier;
-    g_alloy    = new AlloyFurnace;
-    g_mill     = new MillPress; g_mill->src = &g_alloy->out;
-    for (int i = 0; i < SINTER_N; i++) g_sinter[i] = new SinterFurnace(i);
-    g_mach     = new Machining;
-    g_scraploop = new ScrapLoop;
+    g_alloy    = new AlloyFurnace(cfg);
+    g_mill     = new MillPress;
+    g_mill->wire(g_mill->src, &g_alloy->out, DIR_IN, "flake store");
+    for (int i = 0; i < SINTER_N; i++) {
+        g_sinter[i] = new SinterFurnace(i);
+        g_sinter[i]->reads(g_mill->out, "flake store");
+    }
+    g_mach     = new Machining(cfg);
+    g_scraploop = new ScrapLoop(cfg);
 
     // Experiment: the stage killer targets the 1-based stage's mixer.
     StageKiller* killer = nullptr;
-    if (g_sx_kill_stage > 0) {
-        killer = new StageKiller;
-        killer->target = g_mixer[g_sx_kill_stage - 1];
+    if (cfg.sx_kill_stage > 0) {
+        killer = new StageKiller(cfg);
+        killer->wire(killer->target, g_mixer[cfg.sx_kill_stage - 1], "kills");
     }
-    Reporter*     reporter = new Reporter;
-    DailySampler* sampler  = new DailySampler;
-
-    
+    Reporter*     reporter = new Reporter(cfg);
+    DailySampler* sampler  = new DailySampler(cfg, csv);
 
     // Activate everything (calendar order at t=0 follows the priorities set
     // in the constructors, mirroring the old engine's node-creation order).
@@ -2725,7 +3063,7 @@ int main(int argc, char** argv) {
     g_pipe->Activate();
     g_digest->Activate();
     g_belt_pls->Activate();
-    for (int s = 0; s < g_sx_n; s++) g_mixer[s]->Activate();
+    for (int s = 0; s < cfg.sx_n; s++) g_mixer[s]->Activate();
     g_strip->Activate();
     g_ferry_loaded->Activate();
     g_ferry_barren->Activate();
@@ -2734,7 +3072,7 @@ int main(int argc, char** argv) {
     g_oxsup->Activate();
     g_precip->Activate();
     g_calcine->Activate();
-    for (int i = 0; i < g_reduct_n; i++) g_furnace[i]->Activate();
+    for (int i = 0; i < cfg.reduct_n; i++) g_furnace[i]->Activate();
     g_addsup->Activate();
     g_alloy->Activate();
     g_mill->Activate();
@@ -2745,16 +3083,23 @@ int main(int argc, char** argv) {
     reporter->Activate();
     sampler->Activate();
 
+    // Topology: verify the declarations (loud on mistakes — the
+    // conservation-assert philosophy), then dump the graph on --topology.
+    // The model never rewires at runtime (kill/repair is state on the node),
+    // so this snapshot is valid for the whole run.
+    topology_audit();
+    if (topo_dump) topology_dump();
+
     Run(); // - simulation run: SIMLIB stops at EndTime (5 years by default)
 
-    if (g_csv) fclose(g_csv);
+    if (csv) fclose(csv);
 
     Print("done at day %.1f\n", Time / DAY);
-    print_report();
+    print_report(cfg);
 
     // SIMLIB statistics outputs.
     F_CRUSHER.Output(); F_FLOT.Output(); F_DIGEST.Output(); F_STRIP.Output();
-    for (int s = 0; s < g_sx_n; s++) g_mixer[s]->fac->Output();
+    for (int s = 0; s < cfg.sx_n; s++) g_mixer[s]->fac->Output();
     ST_LOADED.Output(); ST_BARREN.Output();
     S_PAD.Output(); S_TRUCK.Output(); S_CRFEED.Output(); S_CRSURGE.Output();
     S_FLOTFEED.Output(); S_QCONC.Output(); S_DIGFEED.Output(); S_PLS.Output();
@@ -2767,7 +3112,7 @@ int main(int argc, char** argv) {
     ST_BATCH_TONS.Output(); ST_BATCH_PURITY.Output(); H_BATCH_PURITY.Output();
     ST_RED_BATCH.Output(); ST_RED_YIELD.Output();
     ST_MAG_BATCH.Output(); ST_MAG_YIELD.Output();
-    for (int i = 0; i < g_reduct_n; i++) g_furnace[i]->fac->Output();
+    for (int i = 0; i < cfg.reduct_n; i++) g_furnace[i]->fac->Output();
     F_PRECIP.Output(); F_CALCINE.Output();
     g_alloy->fac->Output();
     for (int i = 0; i < SINTER_N; i++) g_sinter[i]->fac->Output();

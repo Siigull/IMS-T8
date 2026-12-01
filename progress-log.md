@@ -340,3 +340,48 @@ stages DOWN avg 0.13, reduction furnaces DOWN avg 0.038.
   (H2SO4, oxalic acid, imported Dy), failures at every level, the
   scrap-recycle loop, and full per-element mass conservation including
   imports.
+
+## Refactor: the loose globals (2026-12-01)
+
+User request: get rid of the block of `g_*` globals; anything not
+runtime-changeable should be constexpr. The listed globals mixed three
+different things, now separated:
+
+1. **CLI experiment knobs → one `T_Config` struct** (fields sx_n, sx_feed,
+   sx_purity_target, sx_kill_stage/at/repair, sx_tbf_d, sx_ttr_h,
+   sx_recycle_on, reduct_n, red_tbf_d, red_ttr_d, alloy_dy_frac,
+   mach_yield_min/max, scrap_loop_on). Filled once in `main()` from argv,
+   then **const for the whole run**: every process that needs a knob
+   holds a `const T_Config&` (SxStage, SxStrip, StageKiller,
+   ReductFurnace, AlloyFurnace, Machining, ScrapLoop, Reporter,
+   DailySampler, print_report, sx_train_inventory). They cannot be
+   constexpr — they are CLI values — but they are read-only by
+   construction, which is the same guarantee expressed the right way.
+2. **Cross-process bookkeeping counters → members of their owning
+   process**, reached through the wired pointers the model already uses:
+   Miner::reo_mined, AdditiveSupplier::reo_imported (the conservation
+   assert's two books), Digest::burned (scrum reads via `dig` pointer),
+   ChemSupplier::disrupted_until (disruption writes via `src` pointer),
+   OxSupplier::burned (precip writes), SxStrip::recycled,
+   ReductFurnace::kwh (per furnace — the report sums the potline),
+   AlloyFurnace::additive_used, ScrapLoop::recycled.
+3. **Run-once values → main() locals**: seed, end_days, csv path + the
+   FILE* (passed to SxStrip/DailySampler constructors). `g_csv_day` was
+   dead code — deleted.
+
+Deliberately unchanged (SIMLIB framework constraints or the established
+wiring pattern, not in the requested list): `g_rng` (required — the
+`SetBaseRandomGenerator` C callback needs a free function), `g_blobs` +
+`register_blob` (the conservation registry), the process wiring pointers
+(g_miner … g_scraploop, g_mixer[], g_furnace[], …) and the shared
+store/sink blobs (g_dam … g_blocks) — genuinely shared state wired in
+`main()`, and the SIMLIB statistics objects (static by design).
+
+**Verification (behavior must be untouched — pure reorganization):**
+build clean under -Wall; byte-identical console output vs the
+pre-refactor binary at the same seed for: default 200 d, the kill-stage
+experiment (--kill-stage 16 --kill-at 40 --repair-at 70 --no-recycle),
+the flag combo (--reduct 5 --red-tbf 25 --mach-yield 0.88 --dy-frac
+0.02), the CSV output, and the full 5-year default run. Two typos made
+and caught during the edit (a `%.6f` format slip, a double `val()` argv
+consumption earlier fixed) — no behavioral drift remains.

@@ -372,7 +372,8 @@ constexpr double REDUCT_KWH_PER_KG = 12.0;  // energy KPI [W: 11-13 kWh/kg]
 // g_product as didymium liquor — the real short recycling route (the
 // alloy is already didymium, no SX needed). elem[] stays REE tons;
 // Fe/B ride as waste; imported Dy is NEW REE in the books -> the
-// conservation assert gains g_reo_imported.
+// g_additives + bookkeeping extension (the supplier's reo_imported member)
+// is the conservation assert's second book.
 //////////////////////////////////////////////////////////////////////////////
 // Alloy: Nd2Fe14B-family composition — REE 28-35 wt % [W], B ~1 %, Fe bal.
 constexpr double ALLOY_REE_FRAC   = 0.31;  // REE share of alloy mass [W]
@@ -1883,7 +1884,7 @@ class ReductFurnace : public Process {
 // AdditiveSupplier — imported Dy metal: the leanest source in the model (a
 // strategic metal, not a bulk commodity): memoryless shipping gaps, whole
 // lots into g_additives. Each lot CREATES REE tons outside the ore chain —
-// g_reo_imported is the second book of the conservation assert.
+// reo_imported is the second book of the conservation assert.
 //////////////////////////////////////////////////////////////////////////////
 class AdditiveSupplier : public Process {
   public:
@@ -2220,6 +2221,7 @@ class ScrapLoop : public Process {
     const T_Config& cfg; // experiment knobs: scrap recycle on/off
     T_Mass wip;
     bool busy = false;
+    double recycled = 0;  // cumulative scrap REE returned to liquor
     bool leached = false; // the map ran for this batch (it must run ONCE —
                           // re-applying it on every blocked push retry would
                           // bleed (1-r) of the remainder to the pond again
