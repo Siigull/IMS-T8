@@ -787,14 +787,18 @@ enum : int64_t {
 //                     ▼ 
 //                  CRUSHER
 //                     │
-//                   [belt]  ┌───> scrap/waste (dam)
+//                   [belt]  ┌────> scrap/waste (dam)
 //                     │     │
-//                     ▼     │
-//                    FLOTATION───[belt]────┐  ┌───> residue/waste (pond)
+//                     ▼     │                 ┌───> residue/waste (pond)
+//                    FLOTATION───[belt]────┐  │
 //                                          ▼  │
-//                                         DIGEST with PLS tank
-//                                          ▲           │
-//               CHEM_SUPPLIER───[pipe]─────┘           └─[belt]-----> Mixer in the middle (Zone 3)
+//   CHEM_SCRUM───┐                         DIGEST with PLS tank
+//                ▼                         ▲           │
+//               CHEM_SUPPLIER────[pipe]────┘           └─[belt]-----> Mixer (Zone 3)
+//                     ▲ 
+//  CHEM_DISRUPTION────┘ 
+//
+
 
 // Getting ore from mine. The REO percentage just gets averaged over time.
 // Changing quality of ore is implemented, but it still gets combined into one blob.
@@ -1245,24 +1249,44 @@ class ChemDisruption : public BaseProcess {
     }
 };
 
+
 //////////////////////////////////////////////////////////////////////////////
 // Zone-3 layout: each stage is a liquor tank L(i), a sponge tank O(i) and a
-// mixer M(i). The mixer is the only processor, and a pass-through: it pulls
-// the liquor charge (wip) and one slug's share of the sponge tank (mass) from
-// its two tanks, mixes/settles, then pushes the settled results straight to
-// the next stores — liquor to L(i+1), sponge to O(i-1). No internal banks:
-// the tanks are the buffers. Tanks are indexed 0-based in train order.
 //////////////////////////////////////////////////////////////////////////////
-
-// Zone2      Zone 3
-//         :
-//  PLS ────────────────┐
-//         :            ▼
-//         :            
-//         :
+// Zone2 :                        Zone 3                              : Zone 4  
+//       :                                                            : 
+//       :                ┌──[spg]───┐   ╭────────────╮               :                                                    
+//       :                │          ▼   │ liq + spg  │               :                                                                                                
+//       :      ┌────────>M(  SX_0   )───│LOADED_FERRY│──>SX_STRIP─┬────>PRECIPITATION                                                                                                           
+//       :      │         ▲          │   ╰────────────╯     │      │  :                                                                                     
+//       :      │         │          ▼               ┌──────┘      │  :                                                                                     
+//       :      │       ................             │             │  :                                                                   
+//       :      │         ▲          │               │             │  :                                                                 
+//       :  [clean liq]   │          ▼    ╭──────────│──────────╮  │  :                                                                                     
+//       :      │         M(SX_FEED-1)    │inadequate purity liq│  │  :                                                                                          
+//       :      │         ▲          │    │    RECYCLE_FERRY    │  │  :                                                                          
+//       :  SCRUB_PUMP    │       [liq]   ╰──────────│──────────╯  │  :                                                                                                   
+//       :               [spg]       │               │             │  :                                                                                                      
+//       :                │          ▼               │             │  :                                                                                                   
+//  PLS ────────────────> M(SX_FEED+0)<──────────────┘             │  :                                                                              
+//       :                ▲          │                             │  :                                                                                                 
+//       :                │          ▼                             │  :                                                                                                 
+//       :                M(SX_FEED+1)                             │  :                                                                                                  
+//       :                ▲          │                             │  :                                                                                                   
+//       :                │       [liq]                            │  :                                                                                                
+//       :               [spg]       │                             │  :                                                                                    
+//       :                │          ▼                             │  :                                                                                    
+//       :              ................                           │  :                                                                                                                
+//       :                ▲          │          ╭────────────╮     │  :                                                                                                              
+//       :                │          ▼          │ liq + spg  │     │  :                                                                                                               
+//       :                M(  SX_N   )<─────────│BARREN_FERRY│─────┘  :                                                                                                                               
+//       :                      │               ╰────────────╯        :                                                                                                 
+//       :                      │                                     :                                                                                               
+//       :  liq => liqour       └────[liq]───>RAFFINATE (waste)       :                                                                                                                                                                                              
+//       :  spg => sponge                                             :                                                                                           
+//       :  SX_FEED => at time of writing Index 12                    :                                                                       
+//       :  SX_N => at time of writing 32                             :                
 //
-
-
 
 constexpr int MAX_STAGES = 160; // priorities P_STAGE_BASE - i stay in signed char
 
@@ -1350,6 +1374,7 @@ class SxFerry : public BaseProcess {
                 }
                 break;
             }
+
             // Pull one whole slug from the source buffer (loaded: stage 1's
             // sponge tank, barren: the strip's barren bank) and depart the
             // moment the pull lands. A partial source blob is never pulled:
@@ -1357,7 +1382,11 @@ class SxFerry : public BaseProcess {
             if (src_blob->waste >= SX_W_ORG - SX_EPS && hold.waste <= SX_EPS) {
                 double one = src_blob->tons() * (SX_W_ORG / src_blob->waste);
                 mass_move(*src_blob, hold, one);
-                if (kind == FERRY_BARREN) ST_BARREN.Leave(1);
+                
+                if (kind == FERRY_BARREN) {
+                    ST_BARREN.Leave(1);
+                }
+
                 state = FERRY_TO_DST;
                 Wait(tau);
             } else {
@@ -1382,7 +1411,11 @@ class SxFerry : public BaseProcess {
                                                  <= dst_blob->max_tons;
             if (room && hold.tons() > SX_EPS) {
                 mass_move(hold, *dst_blob, hold.tons());
-                if (kind == FERRY_LOADED) ST_LOADED.Enter(this, 1);
+                
+                if (kind == FERRY_LOADED){
+                    ST_LOADED.Enter(this, 1);
+                }
+
                 state = FERRY_TO_SRC;
                 Wait(tau);
             } else {
@@ -1610,6 +1643,14 @@ class SxStrip : public BaseProcess {
         out.max_tons = SX_STRIP_OUT_CAP;
     }
 
+    void print_csv(double sum, double wanted) {
+        double p = (sum > SX_EPS) ? wanted / sum : 1.0;
+        fprintf(csv, "B,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%d\n",
+                Time / DAY, sum, p,
+                out.elem[0], out.elem[1], out.elem[2],
+                out.elem[3], out.elem[4], recycle_batch ? 1 : 0);
+    }
+
     void Behavior() {
         for (;;) {
             // Product push (state-independent, retried at every wake): on-spec
@@ -1624,7 +1665,10 @@ class SxStrip : public BaseProcess {
                 // Batch timer fired. DONE_BLOCKED while TWO barren slugs already
                 // wait for the barren ferry — serializing them is what caps the
                 // whole solvent loop's flux.
-                if (org.waste > SX_W_ORG + SX_EPS) { Wait(POLL); continue; }
+                if (org.waste > SX_W_ORG + SX_EPS) { 
+                    Wait(POLL); 
+                    continue; 
+                }
 
                 // DONE_BLOCKED while the product tank (Zone 4's capped g_product)
                 // and our holding volume cannot take this batch — the finished
@@ -1634,13 +1678,16 @@ class SxStrip : public BaseProcess {
                 // unchanged; with Zone 4 slow, the strip stops, the loaded buffer
                 // fills, and the whole solvent loop backs up.
                 double sum = wip.reo();
-                if (out.tons() + sum > out.max_tons) { Wait(POLL); continue; }
+                if (out.tons() + sum > out.max_tons) { 
+                    Wait(POLL); 
+                    continue; 
+                }
 
-                // Purity gate on the BATCH (§3.4): (Pr+Nd+Dy)/Σ REE — Dy counts
-                // as product (magnets).
+                // Purity gate
                 double wanted = wip.elem[2] + wip.elem[3] + wip.elem[4];
                 recycle_batch = cfg.sx_recycle_on && (sum > SX_EPS)
                               && (wanted < cfg.sx_purity_target * sum);
+
                 if (recycle_batch) recycled += sum;
 
                 for (int e = 0; e < N_ELEMS; e++) {
@@ -1651,13 +1698,8 @@ class SxStrip : public BaseProcess {
                 wip.waste = 0;
                 ST_BARREN.Enter(this, 1); // slug-count mirror of the bank
 
-                if (csv) { // per-batch record: the raw series for E1/E3/E5
-                    double p = (sum > SX_EPS) ? wanted / sum : 1.0;
-                    fprintf(csv, "B,%.4f,%.4f,%.5f,%.4f,%.4f,%.4f,%.4f,%.4f,%d\n",
-                            Time / DAY, sum, p,
-                            out.elem[0], out.elem[1], out.elem[2],
-                            out.elem[3], out.elem[4], recycle_batch ? 1 : 0);
-                }
+                if (csv) print_csv(sum, wanted);
+
                 double p_stat = (sum > SX_EPS) ? wanted / sum : 1.0;
                 ST_BATCH_TONS(sum);
                 ST_BATCH_PURITY(p_stat);
@@ -1669,15 +1711,14 @@ class SxStrip : public BaseProcess {
                 continue;
             }
 
-            // S_IDLE: take exactly one slug's share of the (up to two-slug)
+            // S_IDLE: take exactly one slug's share of the buffer
             // buffer: slugs are whole, so a W_ORG/waste fraction is one slug
-            // of the blend.
             if (mass.waste < SX_W_ORG - SX_EPS) {
-                // no whole slug buffered: sleep (the loaded ferry's dump
-                // re-arms us via the poll)
+                // No Slug
                 Wait(POLL);
                 continue;
             }
+
             double take = mass.tons() * (SX_W_ORG / mass.waste);
             mass_move(mass, wip, take);
             ST_LOADED.Leave(1); // one slug consumed from the loaded buffer
@@ -2954,7 +2995,7 @@ int main(int argc, char** argv) {
             // a full tank triggers the surge relief,
             // which keeps the liquor column alive while sponge is away.
             liq_in->max_tons = SX_SCRUB_SLUG;
-        }    
+        }
 
         // Last tank, goes to raffinate to recycle.
         if (s == cfg.sx_n - 1)  {
