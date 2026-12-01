@@ -385,3 +385,38 @@ the flag combo (--reduct 5 --red-tbf 25 --mach-yield 0.88 --dy-frac
 0.02), the CSV output, and the full 5-year default run. Two typos made
 and caught during the edit (a `%.6f` format slip, a double `val()` argv
 consumption earlier fixed) — no behavioral drift remains.
+
+## Refactor 2: startup links instead of global-name lookups (2026-12-01)
+
+User request (restoring the old engine's design principle — nodes were
+linked at startup, the global arena was pure storage and the tick never
+did id lookups): business logic must not reach for blob globals by name.
+
+Every process that touched an arena blob now holds `T_Mass*` link members,
+assigned in `main()` at startup:
+
+- Flotation::tailings (g_dam), Digest::residue (g_pond)
+- SxStage: tank-array bases + raffinate sink now constructor params
+  (`SxStage(i, cfg, liq, spg, raff)`) — a second train passes its own
+  arrays, nothing else changes
+- SxStrip::product / recycle_hold (was g_product / g_ferry_recycle->hold)
+- Precip::feed_tank / effluent / ox (g_product, g_effluent, g_oxsup)
+- ReductFurnace::oxide_src / metal_store / slag
+- AdditiveSupplier::stock (g_additives)
+- AlloyFurnace::ingots / dy_stock / scrap; MillPress::scrap;
+  SinterFurnace::src / blocks / scrap; Machining::src / magnets / scrap
+- ScrapLoop::src / product / residue
+
+The arena declarations carry the rule as a comment; the report/sampler
+(the viewer) still walk it by name, as the old engine's report did.
+What this buys: a second SX train (or potline, or magnet line) is now a
+wiring decision in `main()` — create another set of blobs and instances,
+link them the same way; no renames, no class surgery.
+
+**Verification (must be behavior-neutral):** build clean under -Wall;
+byte-identical console output vs the pre-change binary for the default
+200 d run, the kill-stage experiment, the flag combo (--reduct 5
+--red-tbf 25 --mach-yield 0.88 --dy-frac 0.02), the full 5-year default
+run, and the CSV output. One wiring-order slip caught during the edit
+(recycle_hold assigned before the ferry existed) — fixed before it ever
+ran.
