@@ -778,6 +778,24 @@ enum : int64_t {
 };
 
 
+
+
+//////////////////////////////////////////////////////////////////////////////
+// Zone-1/2
+// 
+//     MINER──[truck]──┐
+//                     ▼ 
+//                  CRUSHER
+//                     │
+//                   [belt]  ┌───> scrap/waste (dam)
+//                     │     │
+//                     ▼     │
+//                    FLOTATION───[belt]────┐  ┌───> residue/waste (pond)
+//                                          ▼  │
+//                                         DIGEST with PLS tank
+//                                          ▲           │
+//               CHEM_SUPPLIER───[pipe]─────┘           └─[belt]-----> Mixer in the middle (Zone 3)
+
 // Getting ore from mine. The REO percentage just gets averaged over time.
 // Changing quality of ore is implemented, but it still gets combined into one blob.
 class Miner : public BaseProcess {
@@ -824,6 +842,7 @@ class Miner : public BaseProcess {
         }
     }
 };
+
 
 // Between Mine and Crusher.
 // Loads and Unloads can be partial.
@@ -884,10 +903,11 @@ class HaulTruck : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Crusher — rate server. Takes the whole feed bin as one batch, crushes at
-// U(66.7, 100) t/h, releases into the surge stock (gated on its capacity).
-//////////////////////////////////////////////////////////////////////////////
+
+// Takes ore from truck which took it from mine and crushes. 
+// Has capacity limits and with current settings crushes at  U(66.7, 100) t/h
+// REO in mine is already averaged, so here we don't do any sorting or waiting for 
+// higher quality a simplification. 
 class Crusher : public BaseProcess {
   public:
     T_Mass feed, wip, out; // feed bin / chamber / surge stock
@@ -925,13 +945,10 @@ class Crusher : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Conveyor (ore, concentrate, PLS) — the circular-buffer belt.
-// Every BELT_TICK: discharge the read cell into the downstream stock (partial
-// discharge allowed, the cell drains over ticks while the destination is
-// full), fill the cell behind the read head from the upstream out-stock up to
-// the cell cap, then advance the head only if the read cell emptied.
-//////////////////////////////////////////////////////////////////////////////
+
+// Right now used for crusher -> flotation batching and PLS
+// Circular buffer of length MAX_BELT_CELLS. Mass has to pass through the whole 
+// array before being spit out. If the output/read node isn't empty, it doesn't move. 
 class Conveyor : public BaseProcess {
   public:
     T_Mass belt[MAX_BELT_CELLS];
@@ -950,20 +967,20 @@ class Conveyor : public BaseProcess {
         for (;;) {
             int read_head  = head % MAX_BELT_CELLS;
             int write_head = (head + MAX_BELT_CELLS - 1) % MAX_BELT_CELLS;
-            // Sending (clamped partial — a full destination stalls the head).
+
             mass_move(belt[read_head], *dst, belt[read_head].tons());
-            // Receiving: top the cell behind the head up to its cap.
+
             mass_move(*src_out, belt[write_head], belt[write_head].max_tons);
-            // Advance only past an empty read cell (the old head-increment gate).
+
             if (belt[read_head].tons() <= 0.0) head++;
             Wait(BELT_TICK);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Chem pipe — the same belt mechanics for the acid stream (T_Chem_Mass cells).
-//////////////////////////////////////////////////////////////////////////////
+
+// Same behavior as Conveyor, see the comment above.
+// But is for T_Chem_Mass instead of T_Mass
 class ChemPipe : public BaseProcess {
   public:
     T_Chem_Mass belt[MAX_BELT_CELLS];
@@ -983,20 +1000,27 @@ class ChemPipe : public BaseProcess {
         for (;;) {
             int read_head  = head % MAX_BELT_CELLS;
             int write_head = (head + MAX_BELT_CELLS - 1) % MAX_BELT_CELLS;
+
             mass_move_chem(belt[read_head], *dst_tank, belt[read_head].tons());
+
             mass_move_chem(*src_tank, belt[write_head], belt[write_head].max_tons);
+
             if (belt[read_head].tons() <= 0.0) head++;
             Wait(BELT_TICK);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Flotation — rate server + mass map (see the constant block above).
-//////////////////////////////////////////////////////////////////////////////
+
+// TODO(Sigull): Is this behaviour really correct with contrast to irl.
+// feed - internal input store to mitigate inconsistent input
+// wip - When doing flotation it takes what it needs from feed. 
+//       Blocks if not enough space in out. The machine doesn't know the exact
+//       size of processed materials, so out has to have more space than "needed". -> on purpose.
+// out - Again buffer as feed to mitigate fluctuations
 class Flotation : public BaseProcess {
   public:
-    T_Mass feed, wip, out; // conditioner feed / circuit / Q_CONC
+    T_Mass feed, wip, out;
     T_Mass* scrap;      // the rejects sink, linked at startup (was g_dam)
     bool busy = false;
     
@@ -1012,12 +1036,13 @@ class Flotation : public BaseProcess {
     void Behavior() {
         for (;;) {
             if (busy) {
-                // DONE_BLOCKED: Q_CONC full — hold the finished campaign
-                // inside; the concentrate belt's pulls drain it. Sized by the
-                // concentrate share the map actually lands in out — the rest
-                // goes to the dam, so raw wip tons would over-block.
+                // Finished floation.
                 double conc_in = wip.reo() * FLOTATION_MID_RECOVERY / CONC_GRADE;
-                if (out.tons() + conc_in > out.max_tons) { Wait(POLL); continue; }
+                if (out.tons() + conc_in > out.max_tons) { 
+                    // Not enough space in output.
+                    Wait(POLL); 
+                    continue; 
+                }
 
                 double r = Triag(FLOTATION_MID_RECOVERY, FLOTATION_MIN_RECOVERY,
                                  FLOTATION_MAX_RECOVERY);
@@ -1036,9 +1061,15 @@ class Flotation : public BaseProcess {
                 busy = false;
                 F_FLOT.Release(this);
                 Wait(POLL);
+
             } else {
+                // Trying to start flotation.
                 double tons = feed.tons();
-                if (tons <= 0.0) { Wait(POLL); continue; }
+                if (tons <= 0.0) { 
+                    Wait(POLL); 
+                    continue; 
+                }
+
                 double cap = Triag(FLOTATION_MID_CAPACITY, FLOTATION_MIN_CAPACITY,
                                    FLOTATION_MAX_CAPACITY);
                 F_FLOT.Seize(this);
@@ -1050,19 +1081,18 @@ class Flotation : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Digest — batch kiln + leach. Combines concentrate with H2SO4 (acid burned
-// at ratio a per ton of batch); the leach dissolves r of the REO into
-// pregnant leach solution, residue reports to the pond.
-//////////////////////////////////////////////////////////////////////////////
+ 
+// Combines Flotation output and acid from supplier,
+// let's it sit in PLS and passses to zone 3
+// (PLS - Pregnant leach solution)
 class Digest : public BaseProcess {
   public:
-    T_Mass feed, wip, out;  // feed storage / kiln+leach / PLS tank
-    T_Chem_Mass acid;       // acid day tank, refilled by the pipe
-    T_Mass* residue;         // the leach-residue sink, linked at startup (was g_pond)
-    double burned = 0;      // cumulative acid burn — what the scrum reads for
-                            // its trailing-burn term (this is where acid burns)
+    T_Mass feed, wip, out; // feed storage / (kiln+leach) / PLS tank
+    T_Chem_Mass acid;      // acid day tank, refilled by the pipe from acid supp.
+    T_Mass* residue;       // the leach-residue sink, linked at startup (was g_pond)
+    double burned = 0;     // cumulative acid burn. Scrum (planning of import acid) reads
     bool busy = false;
+
     Digest(T_Mass* pond) {
         feed.max_tons = DIGEST_FEED_CAP;
         wip.max_tons  = DIGEST_WIP_CAP;
@@ -1076,38 +1106,45 @@ class Digest : public BaseProcess {
     void Behavior() {
         for (;;) {
             if (busy) {
-                // DONE_BLOCKED: PLS tank full — hold the batch inside.
+                // Finished. Waiting for having space in out. Same as Flot.
                 if (out.tons() + wip.reo() <= out.max_tons) {
                     double r = Triag(DIGEST_R_MID, DIGEST_R_MIN, DIGEST_R_MAX);
                     for (int el = 0; el < N_ELEMS; el++) {
                         residue->elem[el] += wip.elem[el] * (1.0 - r);
                         wip.elem[el] *= r;
                     }
+
                     residue->waste += wip.waste;
                     wip.waste = 0;
                     mass_move(wip, out, HUGE_VAL);
+
                     busy = false;
-                    F_DIGEST.Release(this);
+                    F_DIGEST.Release(this); // TODO: This needed?
                     Wait(POLL);
+
                 } else {
                     Wait(POLL);
                 }
+
             } else {
                 double feed_tons = feed.tons();
                 double a = Triag(DIGEST_A_MID, DIGEST_A_MIN, DIGEST_A_MAX);
                 double tons = std::min(std::min(feed_tons, DIGEST_MAX_CAMPAIGN),
                                        acid.tons() / a);
+
                 // Proceed to batch and digest.
                 if (feed_tons >= DIGEST_MIN_CAMPAIGN && tons >= DIGEST_MIN_CAMPAIGN) {
                     F_DIGEST.Seize(this);
                     mass_move(feed, wip, tons);
                     acid.chem -= a * tons;
-                    // The burn bookkeeping lives here — that is what the scrum
-                    // reads for its trailing-burn term.
-                    burned += a * tons;
+                    
+                    burned += a * tons; // stats.
+
                     double rate = Triag(DIGEST_RATE_MID, DIGEST_RATE_MIN, DIGEST_RATE_MAX);
                     Wait(tons / rate * HOUR);
                     busy = true;
+
+                // Wait if not enough materials at input.
                 } else {
                     Wait(POLL);
                 }
@@ -1116,11 +1153,12 @@ class Digest : public BaseProcess {
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Chem supplier — fixed weekly timetable: one delivery slot every 7 d, each
-// slot unloads chem_cars x 85 t. A disruption slips the slot to recovery —
-// lost volume is not made up. A full tank farm waits out the slot.
-//////////////////////////////////////////////////////////////////////////////
+
+// Acid supplier.
+// Delivery every 7 days. ChemScrum adjusts the amount delivered in anticipation.
+// Delivery in train cars. N_Cars * CHEM_LOT_TONS (at time of writing 85t).
+// Only digest, rest is not constrained in our sim. Supply chain issues are 
+// tested with this. This propagates to all other steps.
 class ChemSupplier : public BaseProcess {
   public:
     T_Chem_Mass tank;   // the acid tonnage itself, cap = tank farm
@@ -1133,36 +1171,44 @@ class ChemSupplier : public BaseProcess {
     }
 
     void Behavior() {
-        Wait(DAY); // first slot at day 1, like the old init (next_tick = 1 DAY)
+        Wait(DAY);
+        
         for (;;) {
-            // The timetable is the railway's: a disruption suspends the stream
-            // and the slot fires at recovery, after which the cadence resumes.
-            while (Time < disrupted_until) Wait(disrupted_until - Time);
+            // If disrupted by ChemDisruption.
+            while (Time < disrupted_until) {
+                Wait(disrupted_until - Time);
+            }
+
             double tons = chem_cars * CHEM_LOT_TONS;
-            if (chem_cars > 0 && tank.chem + tons <= tank.max_tons)
+            if (chem_cars > 0 && tank.chem + tons <= tank.max_tons){
                 tank.chem += tons;
-            // else: the slot is skipped (contract not set, or a full farm wait)
+            }
+
             Wait(CHEM_DELIVERY_PERIOD);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Chem scrum — the S&OP loop (see the constant block above).
-//////////////////////////////////////////////////////////////////////////////
+
+// Planning how much to import. Import interval of 7 days doesn't change.
+// Max import CHEM_MAX_CARS * CHEM_LOT_TONS (at time of writing 2.2x of
+// max factory throughput -> 510t/w)
 class ChemScrum : public BaseProcess {
   public:
     double chem_burned_at_scrum = 0; // acid-burn snapshot at the last scrum
     double chem_last_scrum      = 0; // when the last scrum happened
-    ChemSupplier* src; // the supplier (tank level, contract)
-    Digest* dig;       // the burn counter's owner (trailing-burn term)
+    ChemSupplier* src;               // Which supplier are we contacting
+    Digest* dig;                     // the burn counter's owner (trailing-burn term)
+    
     ChemScrum(ChemSupplier* src, Digest* dig) { 
         Priority = P_SCRUM;
         this->src = src;
         this->dig = dig;
     }
+
     void Behavior() {
-        Wait(DAY); // first scrum at day 1 (old init), after the supplier's slot
+        Wait(DAY);
+
         for (;;) {
             double window = std::max(1.0, Time - chem_last_scrum); // days
             double burn = (dig->burned - chem_burned_at_scrum) / window; // t/d
@@ -1173,23 +1219,24 @@ class ChemScrum : public BaseProcess {
             src->chem_cars = std::clamp(cars, lo, CHEM_MAX_CARS);
 
             chem_burned_at_scrum = dig->burned;
+
             chem_last_scrum = Time;
             Wait(CHEM_SCRUM_PERIOD);
         }
     }
 };
 
-//////////////////////////////////////////////////////////////////////////////
-// Chem disruption — the market/logistics hazard. Onsets are a renewal process
-// (Exp gaps); each suspends the supplier's stream for a lognormal duration.
-//////////////////////////////////////////////////////////////////////////////
+
+// For experiments. What if something happens to the chem producer.
 class ChemDisruption : public BaseProcess {
   public:
-    ChemSupplier* src; // whose timetable gets suspended
+    ChemSupplier* src;
+
     ChemDisruption(ChemSupplier* src) { 
         Priority = P_DISRUPT;
         this->src = src;
     }
+
     void Behavior() {
         for (;;) {
             Wait(Exponential(CHEM_EVENT_MEAN));
@@ -1206,6 +1253,17 @@ class ChemDisruption : public BaseProcess {
 // the next stores — liquor to L(i+1), sponge to O(i-1). No internal banks:
 // the tanks are the buffers. Tanks are indexed 0-based in train order.
 //////////////////////////////////////////////////////////////////////////////
+
+// Zone2      Zone 3
+//         :
+//  PLS ────────────────┐
+//         :            ▼
+//         :            
+//         :
+//
+
+
+
 constexpr int MAX_STAGES = 160; // priorities P_STAGE_BASE - i stay in signed char
 
 // The zone-3 tanks, heap blobs chain-wired in main(): g_liq[s]/g_spg[s] are
