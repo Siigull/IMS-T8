@@ -420,3 +420,38 @@ byte-identical console output vs the pre-change binary for the default
 run, and the CSV output. One wiring-order slip caught during the edit
 (recycle_hold assigned before the ferry existed) — fixed before it ever
 ran.
+
+## Fix pass on the user's zone-3 refactor (2026-12-01)
+
+The user's refactor kept (all retained): T_Mass auto-registration in its
+constructor (register_blob is gone), full constructor injection for every
+process (HaulTruck, ChemPipe, Flotation, Digest, ChemScrum, ChemDisruption,
+SxFerry, SxStrip, ScrubPump, SxStage), heap-allocated stage tanks in
+vectors, the train built as a wiring CHAIN in main (liq_in/liq_out/
+spg_in/spg_out threading — a second train is now pure wiring), and the
+zone-sectioned main(). The split types (T_Mass_Liquor with a dead `liq`
+field, T_Mass_Sponge with no elem[], the T_Blob variant, the
+SxBlobConverter polling process) were replaced per the agreed plan:
+
+- `typedef T_Mass T_Liquor; typedef T_Mass T_Sponge;` — clarity aliases;
+  the phases are ROLES: a liquor's aqueous carrier and a sponge's solvent
+  (plus impurities riding it) both live in `waste`, exactly as before.
+  Stage tanks, the strip's phase stocks, the pump hold, and g_raffinate
+  use the alias names; machinery (mass_move, sx_exchange) stays T_Mass.
+- SxBlobConverter deleted — the PLS belt pushes straight into stage F's
+  tank again (a polling converter would have quantized arrivals into
+  5-min steps and shifted the RNG stream).
+- Wiring fixes: stage 1's liquor tank got its special ONE-pulse cap back
+  (SX_SCRUB_SLUG — load-bearing for the surge-relief dynamics); the
+  off-spec recycle ferry re-enters at stage F (the feed stage), not stage
+  N; the solvent seeding (one slug per sponge tank, doubled on the
+  extraction side) restored via `waste`.
+- Report/sampler/sx_train_inventory follow the vectors (g_liq[s]->tons()).
+- One bug of my own during the fix: spg_first was never captured in the
+  chain loop — the loaded ferry dereferenced null and the run segfaulted
+  instantly; caught by the very first gate run.
+
+**Verification:** build clean under -Wall; byte-identical console output
+vs the pre-refactor binary for the default 200 d run, the kill-stage
+experiment, the flag combo (--reduct 5 --red-tbf 25 --mach-yield 0.88
+--dy-frac 0.02), the full 5-year default run, and the CSV.
