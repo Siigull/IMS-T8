@@ -781,23 +781,23 @@ enum : int64_t {
 
 
 //////////////////////////////////////////////////////////////////////////////
-// Zone-1/2
-// 
-//     MINER──[truck]──┐
-//                     ▼ 
-//                  CRUSHER
-//                     │
-//                   [belt]  ┌────> scrap/waste (dam)
-//                     │     │
-//                     ▼     │                 ┌───> residue/waste (pond)
-//                    FLOTATION───[belt]────┐  │
-//                                          ▼  │
-//   CHEM_SCRUM───┐                         DIGEST with PLS tank
-//                ▼                         ▲           │
-//               CHEM_SUPPLIER────[pipe]────┘           └─[belt]-----> Mixer (Zone 3)
-//                     ▲ 
-//  CHEM_DISRUPTION────┘ 
-//
+//                                Zone 1/2                        : Zone 3                                                
+//                                                                :           
+//     MINER──[truck]──┐                                          :                                
+//                     ▼                                          :                                 
+//                  CRUSHER                                       :                                   
+//                     │     ┌────> scrap/waste (dam)             :                                                       
+//                   [belt]  │                                    :                                                             
+//                     │     │          residue/waste (pond)      :                                                                  
+//                     ▼     │                  ▲                 :                    
+//                    FLOTATION───[belt]────┐   │                 :    
+//                                          ▼   │                 :    
+//   CHEM_SCRUM───┐                         DIGEST with PLS tank  :          
+//                ▼                         ▲            │        :   
+//               CHEM_SUPPLIER────[pipe]────┘            └─[belt]---->Mixer (Zone 3)
+//                     ▲                                          :
+//  CHEM_DISRUPTION────┘                                          :                  
+//                                                                :
 
 
 // Getting ore from mine. The REO percentage just gets averaged over time.
