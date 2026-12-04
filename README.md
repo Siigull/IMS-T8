@@ -179,6 +179,7 @@ Experiment flags:
 | `--tbf d` / `--ttr h` | stage failure / repair times |
 | `--reduct N` | number of reduction furnaces |
 | `--dy-frac F` | dysprosium target in the alloy |
+| `--basket "33,50,4,12,1"` | ore element basket (La, Ce, Pr, Nd, Dy) — fractions or percentages, normalized to sum to 1 |
 | `--mach-yield Y` | machining yield |
 | `--no-recycle` / `--no-scrap` | switch off the recycle loops |
 | `--seed s` / `--end d` | RNG seed / run length in days |

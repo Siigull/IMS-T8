@@ -44,9 +44,10 @@
 //     masks, per-tick snapshots) and is NOT ported. The experiment CSV
 //     (B/D records) is ported 1:1.
 //
-// CLI flags (same as main.cpp):
+// CLI flags (same as main.cpp, plus --basket):
 //   --stages N --feed-stage F --purity P --kill-stage # --kill-at d
 //   --repair-at d --tbf d --ttr h --seed s --end d --no-recycle --csv path
+//   --basket "La,Ce,Pr,Nd,Dy" — REO fractions of the ore (normalized to 1)
 //////////////////////////////////////////////////////////////////////////////
 
 #include <simlib.h>
@@ -77,10 +78,10 @@ constexpr double POLL = 5 * MIN;
 // - Exp arrivals: uncoordinated external supply, memoryless gaps.
 // - U(80,120) t: truckload mass, simplest bounded draw.
 // - Grade: AR(1) drift around the deposit mean (corr. time ~5 d).
-// - Basket: hardcoded deposit constant — the real bastnäsite pattern
-//   (Ce>La>Nd≫Pr, Dy trace), fixed by the mineral lattice. Concentration
-//   preserves the basket: every ton of Nd drags ~4.2 t Ce + ~2.8 t La
-//   through the plant.
+// - Basket: deposit constant (runtime knob: --basket) — the default is
+//   the real bastnäsite pattern (Ce>La>Nd≫Pr, Dy trace), fixed by the
+//   mineral lattice. Concentration preserves the basket: every ton of Nd
+//   drags ~4.2 t Ce + ~2.8 t La through the plant.
 // - Stock feedback: the mine throttles against its own stockpile.
 // - Dy is NOT in the ore (real bastnäsite carries <0.1 %). Arrives in zone 5.
 //////////////////////////////////////////////////////////////////////////////
@@ -468,6 +469,10 @@ constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ≈ 2 days of b
 constexpr i64 SEED = 'm' + 'e' + 'o' + 'w';
 
 struct T_Config {
+    // Zone 1 — the deposit's element basket: fraction of REO per element
+    // (La, Ce, Pr, Nd, Dy). CLI-normalized to sum 1; default: bastnäsite.
+    double basket[N_ELEMS] = {BASKET[0], BASKET[1], BASKET[2], BASKET[3], BASKET[4]};
+
     // Zone 3 — the SX train
     int    sx_n             = 32;    // stage nodes N (~160 physical contacts)
     int    sx_feed          = 13;    // feed stage F, 1-based: scrub 1..F-1, extract F..N
@@ -776,13 +781,14 @@ enum : int64_t {
 // Changing quality of ore is implemented, but it still gets combined into one blob.
 class Miner : public BaseProcess {
   public:
+    const T_Config& cfg; // experiment knobs: the deposit element basket
     T_Mass pad;
     double reo_mined = 0; // Stats total
 
     double grade = GRADE_MEAN; // Base is 8% REO. Changes over time.
     double speed = 1.0; // Mining speed varies.
 
-    Miner() {
+    Miner(const T_Config& c) : cfg(c) {
         pad.max_tons = ROM_PAD_CAP; 
         Priority = P_MINER; 
     }
@@ -804,7 +810,7 @@ class Miner : public BaseProcess {
             if (pad.tons() + tons <= pad.max_tons) {
                 double reo = 0;
                 for (int el = 0; el < N_ELEMS; el++) {
-                    double add = tons * grade * BASKET[el];
+                    double add = tons * grade * cfg.basket[el];
                     pad.elem[el] += add;
                     reo += add;
                 }
@@ -2879,6 +2885,28 @@ int main(int argc, char** argv) {
             cfg.mach_yield_max = y + 0.06;
         }
         else if (!strcmp(a, "--no-scrap"))    cfg.scrap_loop_on = false;
+        else if (!strcmp(a, "--basket")) {
+            const char* s = val();
+            double b[N_ELEMS] = {};
+            int used = 0;
+            int n = sscanf(s, "%lf , %lf , %lf , %lf , %lf %n",
+                           &b[0], &b[1], &b[2], &b[3], &b[4], &used);
+            bool ok = (n == N_ELEMS);
+            double sum = 0;
+            for (int el = 0; el < N_ELEMS; el++) {
+                if (b[el] < 0.0) ok = false;
+                sum += b[el];
+            }
+            if (!ok || sum <= 0.0 || s[used] != '\0') {
+                fprintf(stderr, "[basket] need %d comma-separated fractions of"
+                                " REO (La,Ce,Pr,Nd,Dy), non-negative, sum > 0\n",
+                        N_ELEMS);
+                exit(1);
+            }
+            if (std::abs(sum - 1.0) > 1e-9)
+                fprintf(stderr, "[basket] sum is %.6f, normalized to 1\n", sum);
+            for (int el = 0; el < N_ELEMS; el++) cfg.basket[el] = b[el] / sum;
+        }
         else if (!strcmp(a, "--seed"))       seed = atoll(val());
         else if (!strcmp(a, "--end"))        end_days = atoll(val());
         else if (!strcmp(a, "--no-recycle")) cfg.sx_recycle_on = false;
@@ -2948,7 +2976,7 @@ int main(int argc, char** argv) {
     // ###############################################################
     // Zone 1,2 -- Mining, Crushing, Flotation
     g_digest    = new Digest(&g_pond);
-    g_miner     = new Miner;
+    g_miner     = new Miner(cfg);
     g_chem      = new ChemSupplier;
     g_scrum     = new ChemScrum(g_chem, g_digest);
     g_disrupt   = new ChemDisruption(g_chem);
