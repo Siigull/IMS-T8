@@ -637,15 +637,6 @@ static void sx_exchange(T_Mass& a, T_Mass& o, double E_eff) {
     }
 }
 
-
-// RNG: mt19937_64 installed as SIMLIB's base generator. All SIMLIB
-// distributions (Exponential, Uniform, Normal, Triag, ...) draw from Random().
-static std::mt19937_64 g_rng;
-static double mt_random() {
-    return std::generate_canonical<double, 53>(g_rng);
-}
-
-
 // Auto-registered SIMLIB statistics/output objects.
 static std::vector<SimObject*> g_out_objects;
 
@@ -2965,9 +2956,7 @@ int main(int argc, char** argv) {
     T_Run run = parse_params(argc, argv);
     const T_Config& cfg = run.cfg;
 
-    // RNG: install mt19937_64 as SIMLIB's base generator (see top comment).
-    g_rng.seed((unsigned long long)run.seed);
-    SetBaseRandomGenerator(mt_random);
+    RandomSeed(run.seed);
 
     FILE* csv = nullptr;
     if (run.csv_path) {
