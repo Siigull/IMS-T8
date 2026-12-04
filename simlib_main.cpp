@@ -462,9 +462,10 @@ constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ≈ 2 days of b
 
 //////////////////////////////////////////////////////////////////////////////
 // Ground params + runtime experiment knobs: compile-time structure,
-// runtime values. The knobs live in one FAT config struct, filled once in
-// main() from the CLI and then const for the whole run — every process
-// holds a `const T_Config&`. Local values (seed, end time, csv path) are main() locals.
+// runtime values. The knobs live in one FAT config struct, filled once
+// from the CLI (parse_params) and then const for the whole run — every
+// process holds a `const T_Config&`. Run-once values (seed, end time,
+// csv path) live in T_Run.
 //////////////////////////////////////////////////////////////////////////////
 constexpr i64 SEED = 'm' + 'e' + 'o' + 'w';
 
@@ -2852,15 +2853,22 @@ static void print_report(const T_Config& cfg) {
 }
 
 
-int main(int argc, char** argv) {
-    // Experiment flags: compile-time structure, runtime values.
-    // Stage numbers are 1-based; times are days (ttr: hours). Everything
-    // lands in one T_Config instance, const for the rest of the run; the
-    // seed, end time and csv path are run-once values local to main().
-    T_Config cfg;
-    i64 seed = SEED;
-    i64 end_days = 5 * 365;
+// Run-once values that are not experiment knobs: RNG seed, horizon, csv path.
+struct T_Run {
+    T_Config   cfg;
+    i64        seed     = SEED;
+    i64        end_days = 5 * 365;
     const char* csv_path = nullptr;
+};
+
+// CLI parameters: parse argv into the experiment knobs (T_Config, const
+// for the rest of the run) plus the run-once locals. Stage numbers are
+// 1-based; times are days (ttr: hours). Exits with a usage error on any
+// malformed input.
+static T_Run parse_params(int argc, char** argv) {
+    T_Run run;
+    T_Config& cfg = run.cfg; // shorthand for the ladder below
+
     for (int i = 1; i < argc; i++) {
         const char* a = argv[i];
         auto val = [&]() -> const char* {
@@ -2907,10 +2915,10 @@ int main(int argc, char** argv) {
                 fprintf(stderr, "[basket] sum is %.6f, normalized to 1\n", sum);
             for (int el = 0; el < N_ELEMS; el++) cfg.basket[el] = b[el] / sum;
         }
-        else if (!strcmp(a, "--seed"))       seed = atoll(val());
-        else if (!strcmp(a, "--end"))        end_days = atoll(val());
+        else if (!strcmp(a, "--seed"))       run.seed = atoll(val());
+        else if (!strcmp(a, "--end"))        run.end_days = atoll(val());
         else if (!strcmp(a, "--no-recycle")) cfg.sx_recycle_on = false;
-        else if (!strcmp(a, "--csv"))        csv_path = val();
+        else if (!strcmp(a, "--csv"))        run.csv_path = val();
         else {
             fprintf(stderr, "[flags] unknown argument '%s' "
                     "(the old positional trace path is gone — the raylib viewer "
@@ -2949,20 +2957,28 @@ int main(int argc, char** argv) {
         exit(1);
     }
 
+    return run;
+}
+
+
+int main(int argc, char** argv) {
+    T_Run run = parse_params(argc, argv);
+    const T_Config& cfg = run.cfg;
+
     // RNG: install mt19937_64 as SIMLIB's base generator (see top comment).
-    g_rng.seed((unsigned long long)seed);
+    g_rng.seed((unsigned long long)run.seed);
     SetBaseRandomGenerator(mt_random);
 
     FILE* csv = nullptr;
-    if (csv_path) {
-        csv = fopen(csv_path, "w");
+    if (run.csv_path) {
+        csv = fopen(run.csv_path, "w");
         if (csv) fprintf(csv, "type,day,tons,purity,La,Ce,Pr,Nd,Dy,offspec\n");
-        else fprintf(stderr, "[csv] could not open '%s'\n", csv_path);
+        else fprintf(stderr, "[csv] could not open '%s'\n", run.csv_path);
     }
 
     Print("IMS-T8 rare-earth chain — SIMLIB port of main.cpp\n");
 
-    Init(0.0, (double)end_days * DAY);
+    Init(0.0, (double)run.end_days * DAY);
 
     // ###############################################################
     // Register shared sinks first so we can link them later
