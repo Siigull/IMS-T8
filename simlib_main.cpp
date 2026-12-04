@@ -751,22 +751,24 @@ enum : int64_t {
 
 
 //////////////////////////////////////////////////////////////////////////////
-//                                Zone 1/2                        : Zone 3                                                
-//                                                                :           
-//     MINER──[truck]──┐                                          :                                
-//                     ▼                                          :                                 
-//                  CRUSHER                                       :                                   
-//                     │     ┌────> scrap/waste (dam)             :                                                       
-//                   [belt]  │                                    :                                                             
-//                     │     │          residue/waste (pond)      :                                                                  
-//                     ▼     │                  ▲                 :                    
-//                    FLOTATION───[belt]────┐   │                 :    
-//                                          ▼   │                 :    
-//   CHEM_SCRUM───┐                         DIGEST with PLS tank  :          
-//                ▼                         ▲            │        :   
+// Zone 4 layout
+//////////////////////////////////////////////////////////////////////////////
+//                           Zone 1/2                             : Zone 3
+//                                                                :
+//     MINER──[truck]──┐                                          :
+//                     ▼                                          :
+//                  CRUSHER                                       :
+//                     │     ┌────> scrap/waste (dam)             :
+//                   [belt]  │                                    :
+//                     │     │          residue/waste (pond)      :
+//                     ▼     │                  ▲                 :
+//                    FLOTATION───[belt]────┐   │                 :
+//                                          ▼   │                 :
+//   CHEM_SCRUM───┐                         DIGEST with PLS tank  :
+//                ▼                         ▲            │        :
 //               CHEM_SUPPLIER────[pipe]────┘            └─[belt]---->Mixer (Zone 3)
 //                     ▲                                          :
-//  CHEM_DISRUPTION────┘                                          :                  
+//  CHEM_DISRUPTION────┘                                          :
 //                                                                :
 
 
@@ -1223,39 +1225,39 @@ class ChemDisruption : public BaseProcess {
 //////////////////////////////////////////////////////////////////////////////
 // Zone 3 layout
 //////////////////////////////////////////////////////////////////////////////
-// Zone2 :                        Zone 3                              : Zone 4  
+// Zone2 :                        Zone 3                              : Zone 4
 //       :                                                            : 
-//       :                ┌──[spg]───┐   ╭────────────╮               :                                                    
-//       :                │          ▼   │ liq + spg  │               :                                                                                                
-//       :      ┌────────>M(  SX_0   )───│LOADED_FERRY│──>SX_STRIP─┬────>PRECIPITATION                                                                                                           
-//       :      │         ▲          │   ╰────────────╯     │      │  :                                                                                     
-//       :      │         │          ▼               ┌──────┘      │  :                                                                                     
-//       :      │       ................             │             │  :                                                                   
-//       :      │         ▲          │               │             │  :                                                                 
-//       :  [clean liq]   │          ▼    ╭──────────│──────────╮  │  :                                                                                     
-//       :      │         M(SX_FEED-1)    │inadequate purity liq│  │  :                                                                                          
-//       :      │         ▲          │    │    RECYCLE_FERRY    │  │  :                                                                          
-//       :  SCRUB_PUMP    │       [liq]   ╰──────────│──────────╯  │  :                                                                                                   
-//       :               [spg]       │               │             │  :                                                                                                      
-//       :                │          ▼               │             │  :                                                                                                   
-//  PLS ────────────────> M(SX_FEED+0)<──────────────┘             │  :                                                                              
-//       :                ▲          │                             │  :                                                                                                 
-//       :                │          ▼                             │  :                                                                                                 
-//       :                M(SX_FEED+1)                             │  :                                                                                                  
-//       :                ▲          │                             │  :                                                                                                   
-//       :                │       [liq]                            │  :                                                                                                
-//       :               [spg]       │                             │  :                                                                                    
-//       :                │          ▼                             │  :                                                                                    
-//       :              ................                           │  :                                                                                                                
-//       :                ▲          │          ╭────────────╮     │  :                                                                                                              
-//       :                │          ▼          │ liq + spg  │     │  :                                                                                                               
-//       :                M(  SX_N   )<─────────│BARREN_FERRY│─────┘  :                                                                                                                               
-//       :                      │               ╰────────────╯        :                                                                                                 
-//       :                      │                                     :                                                                                               
-//       :  liq => liqour       └────[liq]───>RAFFINATE (waste)       :                                                                                                                                                                                              
-//       :  spg => sponge                                             :                                                                                           
-//       :  SX_FEED => at time of writing Index 12                    :                                                                       
-//       :  SX_N => at time of writing 32                             :                
+//       :                ┌──[spg]───┐   ╭────────────╮               :
+//       :                │          ▼   │ liq + spg  │               :
+//       :      ┌────────>M(  SX_0   )───│LOADED_FERRY│──>SX_STRIP─┬────>PRECIPITATION
+//       :      │         ▲          │   ╰────────────╯     │      │  :
+//       :      │         │          ▼               ┌──────┘      │  :
+//       :      │       ................             │             │  :
+//       :      │         ▲          │               │             │  :
+//       :  [clean liq]   │          ▼    ╭──────────│──────────╮  │  :
+//       :      │         M(SX_FEED-1)    │inadequate purity liq│  │  :
+//       :      │         ▲          │    │    RECYCLE_FERRY    │  │  :
+//       :  SCRUB_PUMP    │       [liq]   ╰──────────│──────────╯  │  :
+//       :               [spg]       │               │             │  :
+//       :                │          ▼               │             │  :
+//  PLS ────────────────> M(SX_FEED+0)<──────────────┘             │  :
+//       :                ▲          │                             │  :
+//       :                │          ▼                             │  :
+//       :                M(SX_FEED+1)                             │  :
+//       :                ▲          │                             │  :
+//       :                │       [liq]                            │  :
+//       :               [spg]       │                             │  :
+//       :                │          ▼                             │  :
+//       :              ................                           │  :
+//       :                ▲          │          ╭────────────╮     │  :
+//       :                │          ▼          │ liq + spg  │     │  :
+//       :                M(  SX_N   )<─────────│BARREN_FERRY│─────┘  :
+//       :                      │               ╰────────────╯        :
+//       :                      │                                     :
+//       :  liq => liqour       └────[liq]───>RAFFINATE (waste)       :
+//       :  spg => sponge                                             :
+//       :  SX_FEED => at time of writing Index 12                    :
+//       :  SX_N => at time of writing 32                             :
 //
 
 constexpr int MAX_STAGES = 160;
@@ -1744,28 +1746,28 @@ class StageKiller : public BaseProcess {
 //////////////////////////////////////////////////////////////////////////////
 // Zone 4 layout
 //////////////////////////////////////////////////////////////////////////////
-//  Zone 3   :                Zone 4                     :  Zone 5                                                  
-//           :                                           :                                                        
-//           :             OX_SUPPLIER                   :                                                        
-//           :                 │                         :                                               
-//           :            [oxalic acid]                  :                                                        
-//           :                 │                         :                                             
-//           :                 ▼                         :                                              
-// SX_STRIP────[liq]───>PRECIPITATION───>effluent/waste  :                                                                                      
-//           :                  │                        :                                                            
-//           :                  ▼                        :                                                           
-//           :               CALCINE                     :                                                               
-//           :                │   │                      :                                                           
-//           :           ┌────┘   └────┐                 :                                                   
-//           :           ▼             ▼                 :                                                     
-//           : REDUCT_FURNACE_0 ... REDUCT_FURNACE_N     :                                                                       
-//           :     │     │              │     │          :                                                    
-//           :     │     └> slag/waste <┘     │          :                                                    
-//           :     │                          │          :                                              
-//           :     └──────>metal_ingots<──────┘          :                                              
-//           :                  │                        :                                             
-//           :                  └──────────────────────────>ALLOY_FURNACE                                        
-//           :                                           :                                             
+//  Zone 3   :                Zone 4                     :  Zone 5
+//           :                                           :
+//           :             OX_SUPPLIER                   :
+//           :                 │                         :
+//           :            [oxalic acid]                  :
+//           :                 │                         :
+//           :                 ▼                         :
+// SX_STRIP────[liq]───>PRECIPITATION───>effluent/waste  :
+//           :                  │                        :
+//           :                  ▼                        :
+//           :               CALCINE                     :
+//           :                │   │                      :
+//           :           ┌────┘   └────┐                 :
+//           :           ▼             ▼                 :
+//           : REDUCT_FURNACE_0 ... REDUCT_FURNACE_N     :
+//           :     │     │              │     │          :
+//           :     │     └> slag/waste <┘     │          :
+//           :     │                          │          :
+//           :     └──────>metal_ingots<──────┘          :
+//           :                  │                        :
+//           :                  └──────────────────────────>ALLOY_FURNACE
+//           :                                           :
 //           :  // 3 REDUCT_FURNACE defualt now          :
 //                                                                                     
 
@@ -2079,34 +2081,34 @@ class ReductFurnace : public BaseProcess {
 //////////////////////////////////////////////////////////////////////////////
 // Zone 5 layout
 //////////////////////////////////////////////////////////////////////////////
-//     Zone 4      :     Zone 5                                                            
-//                 :                                                          
-//                 :  ADDITIVE_SUPPLIER                                                         
-//                 :          │                                             
-//                 :         [Dy]     ┌───────────SCRAP_LOOP                             
-//                 :          │       │                ▲                           
-//                 :          ▼       ▼                │                           
-//  metal_ingots───────────>ALLOY_FURNACE───[scrap]────┤                                                
-//                 :                │                  │                                       
-//                 :                ▼                  │                                       
-//                 :            MILL_PRESS             │                                       
-//                 :              │   │                │                                             
-//                 :         ┌────┘   └────┐           │                                             
-//                 :         ▼             ▼           │                                             
-//                 : SINTER_FURNACE1 SINTER_FURNACE2   │                                                     
-//                 :   │     │             │      │    │                                                 
-//                 :   │     └───[scrap]───┘      │    │                                                 
-//                 :   │            │             │    │                                                 
-//                 :   │            └──────────────────┤                                                                                                 
-//                 :   └─────────>blocks<─────────┘    │                                                 
-//                 :                │                  │                      
-//                 :                ▼                  │                       
-//                 :            MACHINING───[scrap]────┘                                               
-//                 :                │                                          
-//                 :                ▼                                          
-//                 :             magnets                                              
-//                 :                                                                                                                 
-//                 : There could be more sinter furnaces.
+//     Zone 4      :     Zone 5                               
+//                 :                                          
+//                 :  ADDITIVE_SUPPLIER                       
+//                 :          │                               
+//                 :         [Dy]     ┌───────────SCRAP_LOOP  
+//                 :          │       │                ▲      
+//                 :          ▼       ▼                │      
+//  metal_ingots───────────>ALLOY_FURNACE───[scrap]────┤      
+//                 :                │                  │      
+//                 :                ▼                  │      
+//                 :            MILL_PRESS             │      
+//                 :              │   │                │      
+//                 :         ┌────┘   └────┐           │      
+//                 :         ▼             ▼           │      
+//                 : SINTER_FURNACE1 SINTER_FURNACE2   │      
+//                 :   │     │             │      │    │      
+//                 :   │     └───[scrap]───┘      │    │      
+//                 :   │            │             │    │      
+//                 :   │            └──────────────────┤      
+//                 :   └─────────>blocks<─────────┘    │      
+//                 :                │                  │      
+//                 :                ▼                  │      
+//                 :            MACHINING───[scrap]────┘      
+//                 :                │                         
+//                 :                ▼                         
+//                 :             magnets                      
+//                 :                                          
+//                 : There could be more sinter furnaces.     
 //                 :
 
 // Buy Dy additive, to get correct dy fraction in the metals
