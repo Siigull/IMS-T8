@@ -1744,7 +1744,6 @@ class StageKiller : public BaseProcess {
 //////////////////////////////////////////////////////////////////////////////
 // Zone 4 layout
 //////////////////////////////////////////////////////////////////////////////
-
 //  Zone 3   :                Zone 4                     :  Zone 5                                                  
 //           :                                           :                                                        
 //           :             OX_SUPPLIER                   :                                                        
@@ -2076,14 +2075,39 @@ class ReductFurnace : public BaseProcess {
     }
 };
 
-//ADDITIVE_SUP    │                                                                     
-//           :      │           │                                                                     
-//           :     [Dy]         │                                                                     
-//           :      │           ▼                                                                     
-//           :      └─────>ALLOY_FURNACE────>scrap                                                                           
-//           :                  │                                                                     
-//           :                  ▼                                                                     
-//           :              Mill_PRESS                  
+
+//////////////////////////////////////////////////////////////////////////////
+// Zone 5 layout
+//////////////////////////////////////////////////////////////////////////////
+//     Zone 4      :     Zone 5                                                            
+//                 :                                                          
+//                 :  ADDITIVE_SUPPLIER                                                         
+//                 :          │                                             
+//                 :         [Dy]     ┌───────────SCRAP_LOOP                             
+//                 :          │       │                ▲                           
+//                 :          ▼       ▼                │                           
+//  metal_ingots───────────>ALLOY_FURNACE───[scrap]────┤                                                
+//                 :                │                  │                                       
+//                 :                ▼                  │                                       
+//                 :            MILL_PRESS             │                                       
+//                 :              │   │                │                                             
+//                 :         ┌────┘   └────┐           │                                             
+//                 :         ▼             ▼           │                                             
+//                 : SINTER_FURNACE1 SINTER_FURNACE2   │                                                     
+//                 :   │     │             │      │    │                                                 
+//                 :   │     └───[scrap]───┘      │    │                                                 
+//                 :   │            │             │    │                                                 
+//                 :   │            └──────────────────┤                                                                                                 
+//                 :   └─────────>blocks<─────────┘    │                                                 
+//                 :                │                  │                      
+//                 :                ▼                  │                       
+//                 :            MACHINING───[scrap]────┘                                               
+//                 :                │                                          
+//                 :                ▼                                          
+//                 :             magnets                                              
+//                 :                                                                                                                 
+//                 : There could be more sinter furnaces.
+//                 :
 
 // Buy Dy additive, to get correct dy fraction in the metals
 class AdditiveSupplier : public BaseProcess {
@@ -2138,8 +2162,8 @@ class AlloyFurnace : public BaseProcess {
     Facility* fac;
 
     AlloyFurnace(const T_Config& c, T_Mass* metal_input, 
-                T_Mass* additive_input, T_Mass* scrap_out) : cfg(c) {
-        
+                 T_Mass* additive_input, T_Mass* scrap_out) : cfg(c) {
+
         this->ingots = metal_input;
         this->dy_stock = additive_input;
         this->scrap = scrap_out;
