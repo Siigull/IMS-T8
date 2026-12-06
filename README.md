@@ -185,5 +185,7 @@ Experiment flags:
 | `--seed s` / `--end d` | RNG seed / run length in days |
 | `--csv path` | daily experiment log |
 
-Other files (`main.cpp`, `viewer.cpp`, the SVGs and zone docs) are
-supporting material; the simulation itself is `simlib_main.cpp`.
+The old pre-SIMLIB engine (`main.cpp`, now `old_unused/prev_main.cpp`),
+the raylib trace viewer and their support files (`old_unused/`) are kept
+for reference; the SVGs and zone docs are study material; the simulation
+itself is `simlib_main.cpp`.

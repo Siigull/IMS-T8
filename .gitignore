@@ -1,5 +1,17 @@
+# --- Build artifacts (binaries, libraries, generated files) ---
+simlib_main
 main
 viewer
+*.o
+*.a
+*.so
+simlib/src/simlib.nm
+simlib/src/dep
+simlib/src/generr
+
+# --- Old engine / viewer leftovers ---
 trace.bin.gz
 _viewer_shot.png
-*.o
+
+# --- Local-only: assignment materials, study draft, LaTeX ---
+info/
