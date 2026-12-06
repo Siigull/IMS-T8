@@ -178,11 +178,12 @@ Experiment flags:
 | `--kill-stage #` / `--kill-at d` / `--repair-at d` | take a stage down at day *d*, optionally repair later |
 | `--tbf d` / `--ttr h` | stage failure / repair times |
 | `--reduct N` | number of reduction furnaces |
+| `--red-tbf d` / `--red-ttr d` | reduction-furnace rebuild interval (days) / median rebuild duration (days) |
 | `--dy-frac F` | dysprosium target in the alloy |
 | `--basket "33,50,4,12,1"` | ore element basket (La, Ce, Pr, Nd, Dy) — fractions or percentages, normalized to sum to 1 |
 | `--mach-yield Y` | machining yield |
 | `--no-recycle` / `--no-scrap` | switch off the recycle loops |
-| `--seed s` / `--end d` | RNG seed / run length in days |
+| `--seed s` / `--end d` | RNG seed (default 440) / run length in days (default 1825 = 5 years) |
 | `--csv path` | daily experiment log |
 
 The old pre-SIMLIB engine (`main.cpp`, now `old_unused/prev_main.cpp`),

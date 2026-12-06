@@ -36,10 +36,11 @@
 //     nodes poll on every event. Here every server polls on the same 5-minute
 //     granularity when it cannot act (POLL below), so no wake bookkeeping is
 //     needed and blocked states cannot wedge.
-//   - RNG is mt19937_64 installed as SIMLIB's base generator (Random()), so
-//     Exponential/Uniform/Normal/Triag all draw from it. The draw ORDER
-//     differs from the old engine, so individual runs are not reproducible
-//     against main.cpp — distributions and model structure are.
+//   - RNG is SIMLIB's own default generator, seeded once at startup via
+//     RandomSeed(), so Exponential/Uniform/Normal/Triag/Logar all draw
+//     from SIMLIB's Random(). The draw ORDER differs from the old engine,
+//     so individual runs are not reproducible against main.cpp —
+//     distributions and model structure are.
 //   - The raylib trace (sim_trace.h/viewer) is engine-specific (node-id
 //     masks, per-tick snapshots) and is NOT ported. The experiment CSV
 //     (B/D records) is ported 1:1.
@@ -58,7 +59,6 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <random>
 #include <utility>
 #include <vector>
 

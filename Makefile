@@ -19,5 +19,6 @@ run: simlib_main
 
 clean:
 	rm -f simlib_main
+	$(MAKE) -C $(SIMLIB_DIR)/src -f Makefile.Linux clean
 
 .PHONY: all run clean
