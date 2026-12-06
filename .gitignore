@@ -15,3 +15,4 @@ _viewer_shot.png
 
 # --- Local-only: assignment materials, study draft, LaTeX ---
 info/
+__pycache__/

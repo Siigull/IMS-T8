@@ -1,0 +1,5 @@
+binary:  ./simlib_main
+command: ./simlib_main --end 200 --stages 24 --csv experiments/e3_purity_stages/stages_24/data.csv
+git:     1eb757823eea14fa5e50b3ca248868b27d3df79d
+date:    2026-12-05T18:14:48+01:00
+    hotovo za 2 s

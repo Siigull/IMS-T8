@@ -1,0 +1,34 @@
+E3 — čistota produktu vs. počet stupňů
+============================================================
+
+(a) počet stupňů N, cíl 0.995, recyklace ZAP:
+  běh              N    cíl  onspec t    t/d  čistota offspec t  dávek
+  stages_24       24  0.995     110.8   0.55   99.66%      66.4    786
+  stages_28       28  0.995     115.2   0.58   99.68%      87.8    805
+  stages_32       32  0.995     114.5   0.57   99.71%      59.2    756
+  stages_36       36  0.995      56.7   0.28   99.62%     123.2    549
+  stages_40       40  0.995     103.8   0.52   99.63%      81.8    601
+  stages_48       48  0.995      52.5   0.26   99.60%     185.3    724
+
+(b) cílová čistota při N=32, recyklace ZAP:
+  běh              N    cíl  onspec t    t/d  čistota offspec t  dávek
+  target_0.990    32  0.990      89.8   0.45   99.57%      77.6    731
+  target_0.995    32  0.995     114.5   0.57   99.71%      59.2    756
+  target_0.997    32  0.997     112.9   0.57   99.79%     131.0    767
+  target_0.998    32  0.998      58.1   0.29   99.85%     232.1    794
+  target_0.999    32  0.999      13.9   0.07   99.90%     304.2    792
+
+(c) křivka purity(N) — recyklace VYP (čistota, kterou dá samotná kaskáda):
+  běh              N    cíl  onspec t    t/d  čistota offspec t  dávek
+  norecyc_24      24  0.995     158.7   0.79   99.20%       0.0    783
+  norecyc_28      28  0.995     148.8   0.75   98.97%       0.0    759
+  norecyc_32      32  0.995     146.6   0.73   98.87%       0.0    731
+  norecyc_36      36  0.995     158.6   0.79   98.73%       0.0    714
+  norecyc_40      40  0.995     157.0   0.79   98.83%       0.0    715
+  norecyc_48      48  0.995     145.4   0.73   98.35%       0.0    655
+
+  minimální N pro dosažení čistoty (z křivky (c)):
+    ≥ 99.0 %: 24 stupňů
+    ≥ 99.5 %: nedosahuje ani při max N
+
+souhrn uložen: experiments/e3_purity_stages/summary.csv

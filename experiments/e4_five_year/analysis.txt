@@ -1,0 +1,12 @@
+E4 — pětiletní běh: růst skladu prvků, o které není zájem
+============================================================
+raffinát = nechtěné prvky (především La/Ce), produkt = didymium (Pr+Nd+Dy)
+
+ rok  raffinát t    La t     Ce t    Pr t    Nd t    Dy t   nechtěno/t produktu za rok
+ 1.     4213.1   1501.2   2255.7    128.6    327.4      0.2     18.7
+ 2.     8047.7   2861.7   4321.9    246.5    617.3      0.2     13.8
+ 3.    12391.5   4378.6   6621.4    390.7   1000.2      0.5     20.5
+ 4.    16380.4   5786.5   8755.5    517.1   1320.8      0.5     16.5
+ 5.    20179.4   7133.5  10799.8    633.7   1611.9      0.6     15.5
+
+podrobné denní složení: data.csv, D záznamy (sloupce 15–20)

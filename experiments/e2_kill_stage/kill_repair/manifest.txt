@@ -1,0 +1,5 @@
+binary:  ./simlib_main
+command: ./simlib_main --end 200 --kill-stage 16 --kill-at 35 --repair-at 65 --csv experiments/e2_kill_stage/kill_repair/data.csv
+git:     1eb757823eea14fa5e50b3ca248868b27d3df79d
+date:    2026-12-05T18:14:42+01:00
+    hotovo za 3 s
