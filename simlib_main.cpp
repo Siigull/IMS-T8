@@ -1,5 +1,5 @@
 //////////////////////////////////////////////////////////////////////////////
-// IMS-T8 — Rare-earth processing chain
+// IMS-T8 - Rare-earth processing chain
 //
 // Autoři: Elena Elsterová, Daniel Pelánek
 //
@@ -41,13 +41,13 @@ constexpr double DAY  = 1.0;
 constexpr double HOUR = DAY / 24.0;
 constexpr double MIN  = HOUR / 60.0;
 
-// Idle poll granularity — recheck cadence when a process cannot act.
+// Idle poll granularity - recheck cadence when a process cannot act.
 constexpr double POLL = 5 * MIN;
 
 //////////////////////////////////////////////////////////////////////////////
 // Miner params. Exp arrival gaps, U(80,120) t truckloads, AR(1) grade drift
 // around the deposit mean. The basket is a deposit constant (--basket),
-// default: the real bastnäsite pattern. Dy is not in the ore — it arrives
+// default: the real bastnäsite pattern. Dy is not in the ore - it arrives
 // in zone 5 as an additive.
 //////////////////////////////////////////////////////////////////////////////
 constexpr double TONS_IN_BASKET_MIN = 80;
@@ -81,7 +81,7 @@ constexpr double TRUCK_BOX_EPSILON = 1e-6;   // t (FP creep guard)
 // Conveyor transfer
 //////////////////////////////////////////////////////////////////////////////
 constexpr double BELT_TICK  = 5 * MIN;  // one iteration
-constexpr int    MAX_BELT_CELLS = 6;    // τ = 30 min
+constexpr int    MAX_BELT_CELLS = 6;    // 30 min transit
 constexpr int    BELT_CELL_CAP  = 5;    // t per cell (transfer granularity)
 
 
@@ -92,7 +92,7 @@ constexpr double CRUSHER_MIN_RATE = 100.0 / 1.5; // t/h
 constexpr double CRUSHER_MAX_RATE = 100.0 / 1.0; // t/h
 
 //////////////////////////////////////////////////////////////////////////////
-// Flotation: rate server + mass map — the tight server of zone 1.
+// Flotation: rate server + mass map, the slowest step of zone 1.
 // Recovery r is drawn per campaign; recovered REO leaves at the concentrate
 // grade setpoint below, the rest of the feed goes to the scrap dam.
 //////////////////////////////////////////////////////////////////////////////
@@ -100,9 +100,9 @@ constexpr double FLOTATION_MIN_CAPACITY = 100.0 / 11.0; // t/h
 constexpr double FLOTATION_MID_CAPACITY = 100.0 / 7.0;  // t/h
 constexpr double FLOTATION_MAX_CAPACITY = 100.0 / 5.0;  // t/h
 
-constexpr double CONC_GRADE = 0.55; // real concentrates run 40–60 % REO [H]
+constexpr double CONC_GRADE = 0.55; // real concentrates run 40-60 % REO [H]
 
-constexpr double FLOTATION_MIN_RECOVERY = 0.72; // plant-typical 70–85 % [M]
+constexpr double FLOTATION_MIN_RECOVERY = 0.72; // plant-typical 70-85 % [M]
 constexpr double FLOTATION_MID_RECOVERY = 0.80;
 constexpr double FLOTATION_MAX_RECOVERY = 0.88;
 
@@ -110,7 +110,7 @@ constexpr double FLOTATION_MAX_RECOVERY = 0.88;
 // Chemical supply (bulk H2SO4 for acid digestion). ChemSupplier runs a fixed
 // weekly timetable of rail-car strings, ChemScrum reviews the string length
 // against trailing burn, and ChemDisruption suspends the stream for a
-// lognormal spell — lost volume is not made up. The tank farm absorbs the
+// lognormal spell - lost volume is not made up. The tank farm absorbs the
 // whole-car rounding and the disruptions.
 //////////////////////////////////////////////////////////////////////////////
 constexpr double CHEM_LOT_TONS         = 85.0;      // t per rail car
@@ -146,13 +146,13 @@ constexpr double DIGEST_R_MAX = 0.98;
 
 //////////////////////////////////////////////////////////////////////////////
 // Solvent extraction cascade (zone 3): counter-current mixer-settler train,
-// the first element selectivity in the chain. Rationale:
+// the first element selectivity in the chain. See
 // zone3-solvent-extraction.md. Each stage node stands for a bank of ~5
 // physical mixer-settlers; scrub 1..F-1 sets product purity, extraction
 // F..N sets recovery, and the PLS feed enters mid-cascade at stage F.
 // Solvent slugs circulate in a closed loop against the liquor flow.
 //////////////////////////////////////////////////////////////////////////////
-constexpr double SX_D[N_ELEMS] = {1.0, 3.2, 8.6, 9.9, 100.0}; // La Ce Pr Nd Dy — β: Ce/La 3.2, Pr/Ce 2.7, Nd/Pr 1.15, Dy≫Nd [W shape]
+constexpr double SX_D[N_ELEMS] = {1.0, 3.2, 8.6, 9.9, 100.0}; // La Ce Pr Nd Dy - beta: Ce/La 3.2, Pr/Ce 2.7, Nd/Pr 1.15, Dy>>Nd [W shape]
 constexpr double SX_D_SCALE  = 0.2;  // calibration knob for the effective phase
                                      // ratio (stands in for pH/saponification)
 constexpr double SX_E        = 1.0;  // Murphree approach per node (ideal stages)
@@ -160,13 +160,13 @@ constexpr double SX_W_ORG    = 3.0;  // t solvent per slug
 constexpr double SX_A_MAX    = 3.0;  // t aqueous taken per contact (whole buffer up to)
 constexpr double SX_SCRUB_SLUG = 3.0;   // t clean scrub carrier injected at stage 1 per cycle
 constexpr double SX_SCRUB_PERIOD = 6 * HOUR; // pump cadence: ~one slug per period
-constexpr double SX_RATE_MIN   = 0.7; // t REO/h per stage cycle, Tri — the tight
+constexpr double SX_RATE_MIN   = 0.7; // t REO/h per stage cycle, Tri - the tight
 constexpr double SX_RATE_MID   = 0.9; //   server after flotation (~70% util at feed)
 constexpr double SX_RATE_MAX   = 1.2;
 constexpr double SX_MIN_CONTACT_H = 1.0; // h floor: mix+settle per bank (binds carrier-only cycles)
 constexpr double SX_A_MIN        = 0.25; // t: minimum real liquor charge for a contact
 constexpr double SX_AQ_CAP     = 3.0 * SX_A_MAX;  // t, liquor-tank buffer: decouples the stages
-constexpr double SX_STRIP_H_MIN = 1.5;  // strip batch, Tri — one more contact, h per slug
+constexpr double SX_STRIP_H_MIN = 1.5;  // strip batch, Tri - one more contact, h per slug
 constexpr double SX_STRIP_H_MID = 2.0;
 constexpr double SX_STRIP_H_MAX = 3.0;
 constexpr double SX_FERRY_LOADED_TAU  = 1.0 * HOUR;  // loaded org: stage 1 -> strip
@@ -181,8 +181,8 @@ constexpr double SX_STRIP_OUT_CAP = 1.5; // t REO: product-liquor holding (~6 ba
                                           // holds its finished batch, the loop backs up.
 
 //////////////////////////////////////////////////////////////////////////////
-// Zone 4: oxides and metal — precipitation, calcination, reduction.
-// Rationale: zone4-oxides-and-metal.md. Fed by zone 3's didymium product
+// Zone 4: oxides and metal, precipitation + calcination + reduction.
+// See zone4-oxides-and-metal.md. Fed by zone 3's didymium product
 // liquor (g_product, a capped tank here: a slow zone 4 backs up the SX
 // train). OxSupplier packs the zone-2 supply pattern into one process;
 // Precip and Calcine are batch servers; ReductFurnace is the potline.
@@ -190,7 +190,7 @@ constexpr double SX_STRIP_OUT_CAP = 1.5; // t REO: product-liquor holding (~6 ba
 // Precipitation: batch tanks + filter press; campaign scale is plant-level
 // (hours of chemistry become a days-scale campaign).
 constexpr double PRECIP_MIN_CAMPAIGN = 1.5;  // t REO: ~1.5-2 days of didymium feed
-constexpr double PRECIP_MAX_CAMPAIGN = 1.5;  // t REO — sized so one campaign's cake
+constexpr double PRECIP_MAX_CAMPAIGN = 1.5;  // t REO - sized so one campaign's cake
                                               // (~5.6 t) always fits the cake store
 constexpr double PRECIP_RATE_MIN = 1.0;   // t REO/d through the precip train
 constexpr double PRECIP_RATE_MID = 1.5;   // sized for SX product plus the
@@ -208,8 +208,8 @@ constexpr double CAKE_CAP = 12.0;          // t cake store: ~4 days of cake
 // Calcination: rotary kiln, ~900-1000 C; plant-level campaign = the whole
 // cake buffer.
 constexpr double CALCINE_MIN_CAMPAIGN = 0.8;  // t cake (below one precip campaign's
-                                                // residue — the anti-deadlock rule)
-constexpr double CALCINE_MAX_CAMPAIGN = 3.0;  // t cake — small bites: a big campaign
+                                                // residue - the anti-deadlock rule)
+constexpr double CALCINE_MAX_CAMPAIGN = 3.0;  // t cake - small bites: a big campaign
                                                 // gates precip's discharge to kiln rhythm
 constexpr double CALCINE_RATE_MIN = 2.5;  // t cake/d
 constexpr double CALCINE_RATE_MID = 4.0;
@@ -223,7 +223,7 @@ constexpr double OX_LOT_TONS        = 25.0;     // t per trucked lot [M]
 constexpr double OX_SILO_CAP        = 60.0;     // t silo
 constexpr double OX_TARGET         = 30.0;     // t planning target (~3 weeks cover)
 constexpr double OX_CATCHUP_DAYS   = 10.0;      // refill slope (like the acid farm)
-constexpr double OX_MIN_RATE       = 25.0 / 90.0; // t/d floor: a trickle contract —
+constexpr double OX_MIN_RATE       = 25.0 / 90.0; // t/d floor: a trickle contract,
                                                    // keeps the delivery clock alive
 constexpr double OX_MAX_RATE       = 4.0;      // t/d cap: the contract's string
                                                    // length (~3x design burn)
@@ -233,9 +233,9 @@ constexpr double OX_DISRUPT_MEDIAN = 5 * DAY;    // median disruption length
 constexpr double OX_DISRUPT_SIGMA = 0.6;         // lognormal sigma
 
 // Reduction to metal: molten-salt oxide electrolysis; each furnace is an
-// aggregate of ~4-5 physical cells. Three furnaces by default — the
-// deliberate tight server of zone 4. (1-eta) of the REE reports to the
-// sludge sink; the oxide oxygen leaves as CO/CO2 off-gas.
+// aggregate of ~4-5 physical cells. Three furnaces by default, ~1.0 t/d
+// capacity vs ~0.9 t/d supply. (1-eta) of the REE reports to the sludge
+// sink; the oxide oxygen leaves as CO/CO2 off-gas.
 constexpr int    REDUCT_DEFAULT_N  = 3;      // furnace-train servers
 constexpr int    REDUCT_MAX_N      = 6;
 constexpr double REDUCT_MIN_CAMPAIGN = 0.5;  // t elem: ~one tap-batch scale
@@ -246,7 +246,7 @@ constexpr double REDUCT_RATE_MAX = 0.42;
 constexpr double REDUCT_ETA_MIN = 0.88;   // metal yield (current efficiency +
 constexpr double REDUCT_ETA_MID = 0.925;  // sludge losses) [W: 95 % yield,
 constexpr double REDUCT_ETA_MAX = 0.96;     // 1.25-1.27 kg oxide per kg metal]
-constexpr double METAL_CAP       = 30.0;   // t ingot store (~5 weeks — Zone-5 hook)
+constexpr double METAL_CAP       = 30.0;   // t ingot store (~5 weeks - Zone-5 hook)
 constexpr double REDUCT_TBF_D    = 150.0;  // mean days between furnace rebuilds
                                             // [W: average cell lifetime 150 d]
 constexpr double REDUCT_TTR_D    = 3.0;    // median rebuild duration, days [M]
@@ -254,21 +254,21 @@ constexpr double REDUCT_TTR_SIGMA = 0.5;   // lognormal sigma of rebuild time
 constexpr double REDUCT_KWH_PER_KG = 12.0;  // energy KPI [W: 11-13 kWh/kg]
 
 //////////////////////////////////////////////////////////////////////////////
-// Zone 5: the NdFeB magnet line. Rationale: zone5-magnet-line.md. The
+// Zone 5: the NdFeB magnet line. See zone5-magnet-line.md. The
 // plant's only sold product: ingots + imported Dy + Fe/B (waste tons)
 // melted and strip-cast, milled, pressed, sintered, machined (the big
 // yield step). Yield losses pool into g_scrap and the ScrapLoop leaches
 // them back into g_product as didymium liquor; imported Dy is new REE in
 // the books.
 //////////////////////////////////////////////////////////////////////////////
-// Alloy: Nd2Fe14B-family composition — REE 28-35 wt % [W], B ~1 %, Fe bal.
+// Alloy: Nd2Fe14B-family composition - REE 28-35 wt % [W], B ~1 %, Fe bal.
 constexpr double ALLOY_REE_FRAC   = 0.31;  // REE share of alloy mass [W]
-constexpr double ALLOY_DY_FRAC   = 0.012; // Dy target: H/SH-grade magnet —
+constexpr double ALLOY_DY_FRAC   = 0.012; // Dy target: H/SH-grade magnet:
                                            // the didymium's own ~0.6 % of REE
                                            // covers part, the import tops up
 constexpr double ALLOY_MIN_INGOTS = 0.3;  // t REE: ~1 reduction tap batch
 constexpr double ALLOY_MAX_INGOTS = 0.6;  // t REE (~1-2 t alloy per campaign)
-constexpr double ALLOY_RATE_MIN = 2.2;  // t alloy/d (500 kg/4 h caster ≈ 3 t/d
+constexpr double ALLOY_RATE_MIN = 2.2;  // t alloy/d (500 kg/4 h caster ~ 3 t/d
 constexpr double ALLOY_RATE_MID = 2.8;   // [W GDNM plant scale])
 constexpr double ALLOY_RATE_MAX = 3.4;
 constexpr double ALLOY_SLAG_LOSS = 0.015;  // melt loss -> scrap [W furnace slags]
@@ -277,7 +277,7 @@ constexpr double ALLOY_TBF_D = 120.0;      // days between melt-furnace failures
 constexpr double ALLOY_TTR_D = 1.0;         // median repair, days [M]
 
 // Mill + press (hydrogen decrepitation 14-16 h/1000 kg + jet mill +
-// magnetic-field/isostatic pressing, aggregated — the plant-level cycle).
+// magnetic-field/isostatic pressing, aggregated - the plant-level cycle).
 constexpr double MILL_MIN_CAMPAIGN = 1.0;  // t alloy
 constexpr double MILL_MAX_CAMPAIGN = 2.5;  // t alloy
 constexpr double MILL_RATE_MIN = 1.8;  // t/d
@@ -287,7 +287,7 @@ constexpr double MILL_POWDER_LOSS = 0.03;  // ultrafine -> scrap [W]
 constexpr double GREEN_CAP = 8.0;           // t green compacts (~3 days)
 
 // Sinter + anneal: vacuum furnaces (sinter 32-35 h + anneal 14 h per
-// ≤500 kg batch [W GDNM]); two of them — capacity 3.2 t/d vs ~2.7 supply.
+// <=500 kg batch [W GDNM]); two of them - capacity 3.2 t/d vs ~2.7 supply.
 constexpr int    SINTER_N = 2;
 constexpr double SINTER_MIN_CAMPAIGN = 0.8; // t green
 constexpr double SINTER_MAX_CAMPAIGN = 1.5; // t green
@@ -299,7 +299,7 @@ constexpr double BLOCKS_CAP = 8.0;           // t sintered blocks (~3 days)
 constexpr double SINTER_TBF_D = 90.0;  // days between vacuum failures
 constexpr double SINTER_TTR_D = 1.5;   // median repair, days [M]
 
-// Machining: slicing, wire cutting, grinding, plating — the big yield
+// Machining: slicing, wire cutting, grinding, plating - the big yield
 // step. 20-30 % of production is scrapped as swarf [W].
 constexpr double MACH_MIN_CAMPAIGN = 1.0;  // t blocks
 constexpr double MACH_MAX_CAMPAIGN = 2.0;  // t blocks
@@ -320,16 +320,16 @@ constexpr double SCRAP_RATE_MAX = 1.4;
 constexpr double SCRAP_R_MIN = 0.93;   // REE leach recovery
 constexpr double SCRAP_R_MID = 0.95;
 constexpr double SCRAP_R_MAX = 0.97;
-// NOTE: the scrap store is deliberately UNBOUNDED (the yard is trucked
-// away when full) — a hard cap here closes a cross-zone circular deadlock
-// where every buffer in the cycle pins the next one.
+// NOTE: the scrap store is deliberately unbounded (the yard is trucked
+// away when full). A hard cap here closes a cross-zone circular deadlock,
+// every buffer in the cycle pins the next one.
 constexpr double SCRAP_CAP = HUGE_VAL;   // t scrap store (effectively unbounded)
 constexpr double TTR_SIGMA = 0.5;      // lognormal sigma of zone-5 repairs
 
-// Imported Dy additive: strategic metal, episodic supply — an (s, Q)
-// policy: below the reorder point a purchase order is placed, arriving
-// after a memoryless ~30 d shipping delay that occasionally stalls the
-// alloy furnace. A 5 t lot ≈ 185 d of cover; the line starts with one lot.
+// Imported Dy additive: strategic metal, episodic supply. (s, Q) policy:
+// when stock drops under the reorder point, an order goes out and arrives
+// after a ~30 d shipping delay (occasionally stalls the alloy furnace).
+// A 5 t lot is ~185 d of cover; the line starts with one lot.
 constexpr double ADDITIVE_LOT_TONS  = 5.0;    // t Dy metal per order (Q)
 constexpr double ADDITIVE_REORDER  = 2.0;    // t: reorder point (s)
 constexpr double ADDITIVE_LEAD_MEAN = 30 * DAY; // mean shipping delay
@@ -340,33 +340,33 @@ constexpr int    ADDITIVE_ELEM      = 4;     // Dy
 constexpr double PRODUCT_TANK_CAP = 15.0;  // t REO didymium liquor: ~2 weeks of feed
 
 // One cap per physical stock (t; sinks unbounded):
-constexpr double ROM_PAD_CAP      = 2000.0; // t, ROM pad ≈ 2 days of mining (throttle target 150)
+constexpr double ROM_PAD_CAP      = 2000.0; // t, ROM pad ~ 2 days of mining (throttle target 150)
 constexpr double CRUSHER_FEED_CAP = 150.0; // t, fine-ore bin: one truckload + margin
 constexpr double CRUSHER_WIP_CAP  = 150.0; // t, the chamber takes the whole feed bin
 constexpr double CRUSHER_OUT_CAP  = 200.0; // t, crushed-ore surge ahead of the belt
 constexpr double FLOT_FEED_CAP    = 150.0; // t, conditioner feed: one campaign scale
 constexpr double FLOT_WIP_CAP     = 150.0; // t, the circuit holds a whole campaign
-constexpr double Q_CONC_CAP       = 150.0; // t, concentrate store ≈ 5 days
+constexpr double Q_CONC_CAP       = 150.0; // t, concentrate store ~ 5 days
 constexpr double DIGEST_FEED_CAP  = DIGEST_MAX_CAMPAIGN * 2; // 2x max kiln charge
 constexpr double DIGEST_WIP_CAP   = DIGEST_MAX_CAMPAIGN;     // one max campaign
-constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ≈ 2 days of burn
+constexpr double DIGEST_DAY_TANK  = 60.0;  // t acid at the kiln ~ 2 days of burn
 
 //////////////////////////////////////////////////////////////////////////////
 // Experiment knobs: the knobs live in one config struct, filled once from
-// the CLI and then const for the whole run — every process holds a
+// the CLI and then const for the whole run, every process holds a
 // `const T_Config&`. Run-once values (seed, end time, csv path) live in T_Run.
 //////////////////////////////////////////////////////////////////////////////
 constexpr i64 SEED = 'm' + 'e' + 'o' + 'w';
 
 struct T_Config {
-    // Zone 1 — the deposit's element basket: fraction of REO per element
+    // Zone 1 - the deposit's element basket: fraction of REO per element
     // (La, Ce, Pr, Nd, Dy). CLI-normalized to sum 1; default: bastnäsite.
     double basket[N_ELEMS] = {BASKET[0], BASKET[1], BASKET[2], BASKET[3], BASKET[4]};
 
-    // Zone 3 — the SX train
+    // Zone 3 - the SX train
     int    sx_n             = 32;    // stage nodes N (~160 physical contacts)
     int    sx_feed          = 13;    // feed stage F, 1-based: scrub 1..F-1, extract F..N
-    double sx_purity_target = 0.995; // (Pr+Nd+Dy)/Σ REO, the didymium spec
+    double sx_purity_target = 0.995; // (Pr+Nd+Dy)/all REO, the didymium spec
     int    sx_kill_stage    = -1;    // 1-based stage number, -1 = off (E2)
     double sx_kill_at_d     = 0.0;   // days
     double sx_repair_at_d   = -1.0;  // days, -1 = never
@@ -374,12 +374,12 @@ struct T_Config {
     double sx_ttr_h         = 24.0;  // median stage repair, hours
     bool   sx_recycle_on    = true;  // route off-spec product back into stage F
 
-    // Zone 4 — the reduction potline
+    // Zone 4 - the reduction potline
     int    reduct_n  = REDUCT_DEFAULT_N; // furnaces
     double red_tbf_d = REDUCT_TBF_D; // days between furnace rebuilds
     double red_ttr_d = REDUCT_TTR_D; // median rebuild duration, days
 
-    // Zone 5 — the magnet line
+    // Zone 5 - the magnet line
     double alloy_dy_frac  = ALLOY_DY_FRAC;  // Dy target fraction of alloy mass
     double mach_yield_min = MACH_YIELD_MIN; // machining yield band
     double mach_yield_max = MACH_YIELD_MAX;
@@ -391,7 +391,7 @@ struct T_Mass;
 static std::vector<T_Mass*> g_blobs;
 
 // One aggregate material mass ("the blob"). elem[e] is the contained REO
-// tonnage of element e, waste is the rest (tons = Σ elem + waste). A blob
+// tonnage of element e, waste is the rest (tons = elem sum + waste). A blob
 // is a blend of everything that entered it, like a real stockpile.
 struct T_Mass {
     double elem[N_ELEMS] = {};
@@ -422,29 +422,29 @@ struct T_Mass {
 };
 
 // Zone 3 phase names - for clarity: a liquor's
-// aqueous carrier and a sponge's solvent (plus any impurities riding it —
+// aqueous carrier and a sponge's solvent (plus any impurities riding it,
 // nothing in zone 3 is 100 % pure) BOTH live in waste.
 typedef T_Mass T_Liquor;
 typedef T_Mass T_Sponge;
 
 
 // Masses are linked in main, but defined here for reading in stats and 
-static T_Mass   g_dam;       // scrap dam (flotation rejects) — unbounded sink
-static T_Mass   g_pond;      // residue pond (digest leach residue) — unbounded sink
+static T_Mass   g_dam;       // scrap dam (flotation rejects) - unbounded sink
+static T_Mass   g_pond;      // residue pond (digest leach residue) - unbounded sink
 static T_Liquor g_raffinate; // the unwanted store (La/Ce oxides, E4)
-static T_Mass   g_product;   // the didymium store (Pr+Nd+Dy) — Zone 4's feed tank
-static T_Mass   g_additives; // imported additives — outside the ore chain (no source scheduled)
+static T_Mass   g_product;   // the didymium store (Pr+Nd+Dy) - Zone 4's feed tank
+static T_Mass   g_additives; // imported additives - outside the ore chain (no source scheduled)
 static T_Mass   g_effluent;  // Zone 4: precip mother-liquor REE (1-r of each campaign)
 static T_Mass   g_slag;      // Zone 4: electrolysis sludge REE ((1-eta) of each campaign)
-static T_Mass   g_metal;     // Zone 4: didymium metal ingots — Zone 5's feed
-static T_Mass   g_magnets;   // Zone 5: MAG_OUT — finished sintered magnets (the product)
+static T_Mass   g_metal;     // Zone 4: didymium metal ingots - Zone 5's feed
+static T_Mass   g_magnets;   // Zone 5: MAG_OUT - finished sintered magnets (the product)
 static T_Mass   g_scrap;     // Zone 5: pooled yield losses (swarf, slag, ultrafine, defects)
 static T_Mass   g_blocks;    // Zone 5: sintered blocks (shared by 2 furnaces + machining)
 
 // Every REO-carrying blob, registered at wiring time. Global element books:
-// every ton ever created must still sit in some blob — checked in the report.
+// every ton ever created must still sit in some blob - checked in the report.
 
-// Chem stock (H2SO4) — no REO elements, tons() applies.
+// Chem stock (H2SO4) - no REO elements, tons() applies.
 struct T_Chem_Mass {
     double chem = 0;
     double max_tons = HUGE_VAL;
@@ -495,16 +495,16 @@ static double mass_move_chem(T_Chem_Mass& src, T_Chem_Mass& dst, double want) {
     return amt;
 }
 
-// One solvent-extraction contact (spec §3.3 — the only place selectivity
-// happens): the aqueous blob `a` (REO + carrier waste) meets the organic slug
-// `o` (REO + W_ORG solvent waste). Per element e:
-//     phi[e]  = D[e]·W_org / (W_a + D[e]·W_org)   equilibrium organic share
-//     o_star  = (a[e] + o[e]) · phi[e]
-//     o_out   = o[e] + E·(o_star − o[e])          Murphree approach, factor E
-//     a_out   = a[e] + o[e] − o_out              conservation exact
-// The same equation does extraction (feed liquor loading fresh solvent) and
-// scrubbing (loaded solvent meeting clean carrier — it UNloads into the
-// liquor when o_star < o_in). Mass-conserving to the ton per element, always.
+// One solvent-extraction contact, the only place selectivity happens.
+// The aqueous blob `a` (REO + carrier waste) meets the organic slug `o`
+// (REO + W_ORG solvent waste). Per element e:
+//     phi[e]  = D[e]*W_org / (W_a + D[e]*W_org)   equilibrium organic share
+//     o_star  = (a[e] + o[e]) * phi[e]
+//     o_out   = o[e] + E*(o_star - o[e])          Murphree approach, factor E
+//     a_out   = a[e] + o[e] - o_out
+// The same equation does extraction (liquor loading fresh solvent) and
+// scrubbing (loaded solvent meets clean carrier, it unloads into the liquor
+// when o_star < o_in). Mass-conserving per element.
 static void sx_exchange(T_Mass& a, T_Mass& o, double E_eff) {
     double W_a  = a.tons();  // aq phase weight (REO + carrier)
     double W_or = o.waste;   // solvent weight riding the slug (constant around the loop)
@@ -543,13 +543,13 @@ static AutoOut<Facility> F_DIGEST  ("Acid digest");
 static AutoOut<Facility> F_STRIP   ("SX strip");
 
 // Slug-buffer mirrors, integer slug counts in SIMLIB.
-// The loaded buffer's writer is the loaded ferry (its dump gate allows ≤ 2
-// buffered slugs), its reader is the strip. The barren bank's writer is the
-// strip, its reader is the barren ferry.
+// Loaded buffer: written by the loaded ferry (its dump gate allows at most
+// 2 buffered slugs), read by the strip. Barren bank: written by the strip,
+// read by the barren ferry.
 static AutoOut<Store> ST_LOADED ("SX loaded-organic buffer [slugs]", 2);
 static AutoOut<Store> ST_BARREN ("SX barren-organic bank [slugs]", 2);
 
-// Stock statistics — sampled once per simulated day by DailySampler.
+// Stock statistics - sampled once per simulated day by DailySampler.
 static AutoOut<TStat> S_PAD      ("ROM pad level [t]");
 static AutoOut<TStat> S_TRUCK    ("Truck box level [t]");
 static AutoOut<TStat> S_CRFEED   ("Crusher feed bin [t]");
@@ -577,20 +577,20 @@ static AutoOut<TStat> S_MAGNETS  ("Finished magnets store [t]");
 static AutoOut<TStat> S_SCRAP    ("Scrap store [t]");
 static AutoOut<TStat> S_ADDSTOCK ("Dy additive stock [t]");
 
-// Batch statistics — recorded at every strip batch completion.
+// Batch statistics - recorded at every strip batch completion.
 static AutoOut<Stat>      ST_BATCH_TONS   ("SX strip batch size [t REO]");
 static AutoOut<Stat>      ST_BATCH_PURITY ("SX strip batch purity (Pr+Nd+Dy)/REO");
 static AutoOut<Histogram> H_BATCH_PURITY  ("SX batch purity histogram", 0.90, 0.005, 20);
 
-// Zone-4 batch statistics — recorded at every furnace campaign completion.
+// Zone-4 batch statistics - recorded at every furnace campaign completion.
 static AutoOut<Stat> ST_RED_BATCH ("Reduction batch metal [t]");
 static AutoOut<Stat> ST_RED_YIELD ("Reduction yield eta");
 
-// Zone-5 batch statistics — recorded at every machining lot completion.
+// Zone-5 batch statistics - recorded at every machining lot completion.
 static AutoOut<Stat> ST_MAG_BATCH ("Machining lot magnets [t]");
 static AutoOut<Stat> ST_MAG_YIELD ("Machining yield");
 
-// Zone 4–5 static facilities
+// Zone 4-5 static facilities
 static AutoOut<Facility> F_PRECIP  ("Oxalate precipitation");
 static AutoOut<Facility> F_CALCINE ("Oxide calcination");
 static AutoOut<Facility> F_MILL    ("HD + jet mill + press");
@@ -606,25 +606,23 @@ class BaseProcess : public Process {
         }
 };
 
-// Process priorities. SIMLIB runs the HIGHER value first at equal model
-// time, so the ladder reads downstream-first: the earlier in this list,
+// Process priorities. SIMLIB runs the higher value first at equal model
+// time, so the ladder reads downstream-first, the earlier in this list
 // the later it runs. The values are explicit because the ladder must
-// descend — auto-numbering in upstream-first order once inverted every
-// same-timestamp race in the model. NOTE: SIMLIB's EntityPriority_t is a
-// SIGNED CHAR (−128…127) — the stage cast below truncates anything that
-// doesn't fit, so P_STAGE_BASE must stay small (a million silently
-// becomes 64).
+// descend. NOTE: SIMLIB's EntityPriority_t is a signed char (-128..127),
+// the stage cast below truncates anything that does not fit, so
+// P_STAGE_BASE must stay small.
 enum : int64_t {
     P_SCRAP = -3, P_MACH = -2, P_SINTER = -1, P_MILL = 0,
     P_ALLOY = 1, P_ADDSUP = 2, P_REDUCT = 3, P_CALCINE = 4,
     P_PRECIP = 5, P_OXSUP = 6, P_SAMPLER = 7, P_REPORTER = 8,
     P_KILLER = 9, P_PUMP = 10, P_FERRY3 = 11, P_FERRY2 = 12,
     P_FERRY1 = 13, P_STRIP = 14,
-    P_STAGE_BASE = 48, // stages: 48 − i, stage 1 highest — must stay below
+    P_STAGE_BASE = 48, // stages: 48 - i, stage 1 highest. Must stay below
                        // P_BELT_PLS (the front half outranks the train) and
-                       // fits a signed char for all 160 stages (down to −112;
-                       // values below −3 collide with zone 4/5 only at
-                       // --stages ≳ 45, documented and accepted)
+                       // fit a signed char for all 160 stages (down to -112,
+                       // values below -3 collide with zone 4/5 only at
+                       // --stages >~ 45)
     P_BELT_PLS = 49, P_DIGEST = 50, P_PIPE = 51, P_BELT_CONC = 52,
     P_FLOT = 53, P_BELT_ORE = 54, P_CRUSHER = 55, P_TRUCK = 56,
     P_DISRUPT = 57, P_SCRUM = 58, P_CHEMSRC = 59, P_MINER = 60,
@@ -724,11 +722,11 @@ class HaulTruck : public BaseProcess {
     void Behavior() {
         for (;;) switch (state) {
         case TRUCK_LOAD:
-            // A full truck drives on (within tolerance — a capped stock can
+            // A full truck drives on (within tolerance - a capped stock can
             // walk an ulp past its cap through FP rounding of partial moves).
             if (box.tons() >= box.max_tons - TRUCK_BOX_EPSILON) {
                 state = TRUCK_TRAVEL_TO_EXTRACTION;
-                continue; // state flip only — arrival handled this instant
+                continue; // state flip only - arrival handled this instant
             }
             // Loads whatever is on the miner_pad, up to capacity; a partial load
             // departs immediately (no waiting for a full one).
@@ -736,7 +734,7 @@ class HaulTruck : public BaseProcess {
                 state = TRUCK_TRAVEL_TO_EXTRACTION;
                 Wait(TRUCK_DRIVE_TIME);
             } else {
-                Wait(POLL); // pad empty — wait for the miner
+                Wait(POLL); // pad empty - wait for the miner
             }
             break;
         case TRUCK_HAUL:
@@ -745,17 +743,17 @@ class HaulTruck : public BaseProcess {
                 continue;
             }
             // Dumps into the crusher's feed stock; a full bin means a partial
-            // dump and the truck drives home with the rest (old-engine quirk).
+            // dump and the truck drives home with the rest.
             if (mass_move(box, *crusher_feed, box.tons()) > 0.0) {
                 state = TRUCK_TRAVEL_TO_MINE;
                 Wait(TRUCK_DRIVE_TIME);
             } else {
-                Wait(POLL); // feed bin full — wait for room
+                Wait(POLL); // feed bin full - wait for room
             }
             break;
         case TRUCK_TRAVEL_TO_MINE:
             state = TRUCK_LOAD;
-            break; // the old travel tick did the same flip, same instant
+            break; // state flip only, same instant
         case TRUCK_TRAVEL_TO_EXTRACTION:
             state = TRUCK_HAUL;
             break;
@@ -783,7 +781,7 @@ class Crusher : public BaseProcess {
     void Behavior() {
         for (;;) {
             if (busy) {
-                // DONE_BLOCKED: surge full — hold the finished batch inside.
+                // DONE_BLOCKED: surge full - hold the finished batch inside.
                 if (out.tons() + wip.tons() < out.max_tons) {
                     mass_move(wip, out, HUGE_VAL);
                     busy = false;
@@ -1023,7 +1021,7 @@ class ChemSupplier : public BaseProcess {
   public:
     T_Chem_Mass tank;   // the acid tonnage itself, cap = tank farm
     i64 chem_cars = 0;  // cars per delivery string (set by the scrum)
-    double disrupted_until = -1.0; // active supply-event horizon — written by
+    double disrupted_until = -1.0; // active supply-event horizon - written by
                                    // the disruption clock, read by the timetable
     ChemSupplier() { 
         tank.max_tons = CHEM_TANK_CAP; 
@@ -1303,7 +1301,7 @@ class SxStage : public BaseProcess {
     E_State state = S_IDLE;
     E_State prev_state = S_IDLE; // state to resume after a kill DOWN
     bool sx_reequil = false; // first cycle after repair runs at E/2
-    bool sx_transit = false; // liquor transiting without solvent — no exchange
+    bool sx_transit = false; // liquor transiting without solvent - no exchange
     bool sx_settled = false; // contact done, settled material waiting to drain
     bool killed     = false; // set by StageKiller, for experiment
 
@@ -1386,13 +1384,13 @@ class SxStage : public BaseProcess {
                 }
 
                 // Overflow relief: while this mixer holds a settled batch it
-                // cannot ship, a FULL liquor tank bypasses forward tank-to-tank —
-                // the liquor chain keeps its drain path even when blocked.
+                // cannot ship, a full liquor tank bypasses forward
+                // tank-to-tank, so the liquor chain keeps draining.
                 if (input_liquor->tons() >= input_liquor->max_tons - SX_EPS) {
                     mass_move(*input_liquor, *output_liquor, SX_A_MAX);
                 }
 
-                // Both settled streams gone → IDLE. Otherwise keep polling.
+                // Both settled streams gone -> IDLE. Otherwise keep polling.
                 if (wip.tons() <= SX_EPS && mass.tons() <= SX_EPS) {
                     sx_settled = false;
                     sx_transit = false;
@@ -2031,7 +2029,7 @@ class AdditiveSupplier : public BaseProcess {
 // Vacuum induction melt + strip casting 
 // didymium ingots + Dy-additive
 // PLUS Fe/B, which enter as waste tons (bulk
-// commodities, no supplier — ledger). 
+// commodities, no supplier - ledger). 
 // Melt loss (furnace slag, 1.5 %)
 class AlloyFurnace : public BaseProcess {
   public:
@@ -2144,7 +2142,7 @@ class AlloyFurnace : public BaseProcess {
 };
 
 
-// MillPress — hydrogen decrepitation + jet milling + magnetic pressing,
+// MillPress - hydrogen decrepitation + jet milling + magnetic pressing,
 // 3% loss
 class MillPress : public BaseProcess {
   public:
@@ -2210,7 +2208,7 @@ class MillPress : public BaseProcess {
 };
 
 
-// SinterFurnace — vacuum sinter + two-stage anneal 
+// SinterFurnace - vacuum sinter + two-stage anneal 
 // Right now in sim 2, share the same input press
 // 2.5 % defective
 class SinterFurnace : public BaseProcess {
@@ -2310,7 +2308,7 @@ class SinterFurnace : public BaseProcess {
 };
 
 
-// Machining — slicing, wire cutting, grinding, plating
+// Machining - slicing, wire cutting, grinding, plating
 // Per lot, y ~ Tri(0.70, 0.76, 0.82), 20-30 % of production scrapped as swarf, 
 // rest ends up in magnets
 class Machining : public BaseProcess {
@@ -2387,7 +2385,7 @@ class Machining : public BaseProcess {
 };
 
 
-// ScrapLoop — recycles pooled scrap (swarf, slag, ultrafine, defects) 
+// ScrapLoop - recycles pooled scrap (swarf, slag, ultrafine, defects) 
 /// back into didymium liquor. 
 // alloy was 99.5 % didymium, is sent directly as zone 4 input. Recovery 93-97%.
 // it competes with SxStrip for space
@@ -2433,7 +2431,7 @@ class ScrapLoop : public BaseProcess {
                 // Push to zone 4
                 if (wip.reo() > SX_EPS) {
                     if (product->tons() + wip.reo() > product->max_tons) {
-                        Wait(POLL); // product tank full — hold the batch
+                        Wait(POLL); // product tank full - hold the batch
                         continue;
                     }
                     double moved = mass_move(wip, *product, wip.reo());
@@ -2481,10 +2479,10 @@ class Reporter : public BaseProcess {
 };
 
 
-// DailySampler — once per simulated day: record the time-weighted stock
-// statistics and (if enabled) the experiment CSV "D" line (the PLS tank feed
-// composition, and the two pure sinks as cumulative snapshots — differencing
-// them gives the daily flows).
+// DailySampler: once per simulated day, record the time-weighted stock
+// statistics and (if enabled) the experiment CSV "D" line (PLS tank feed
+// composition, plus the two pure sinks as cumulative snapshots;
+// differencing them gives the daily flows).
 class DailySampler : public BaseProcess {
   public:
     const T_Config& cfg; // experiment knobs (stage/furnace counts)
@@ -2574,7 +2572,7 @@ class DailySampler : public BaseProcess {
     }
 };
 
-// Zone-3 summary — the numbers the experiments read: train REO
+// Zone-3 summary - the numbers the experiments read: train REO
 // inventory, product tonnage, raffinate.
 static void sx_train_inventory(const T_Config& cfg, double* train, double* product, double* raff) {
     double t = 0;
@@ -2595,7 +2593,7 @@ static void sx_train_inventory(const T_Config& cfg, double* train, double* produ
 }
 
 
-// Report — console, at time of writing every 30 days + at the end
+// Report - console, at time of writing every 30 days + at the end
 static void print_report(const T_Config& cfg) {
     Print("day %.1f\n", Time / DAY);
 
@@ -2718,8 +2716,8 @@ static void print_report(const T_Config& cfg) {
               g_scrap.tons(), g_scraploop->recycled, g_alloy->additive_used);
     }
 
-    // Global element books: every ton ever created — mined OR imported —
-    // must still sit in some blob (zone 5's Dy lots added the second book).
+    // Global element books: every ton ever created, mined or imported,
+    // must still sit in some blob (the Dy imports are the second book).
     double books = T_Mass::all_reo_tons();
     double mined_plus = g_miner->reo_mined + g_addsup->reo_imported;
     if (std::abs(books - mined_plus) > 1e-6 * std::max(1.0, mined_plus)) {
@@ -2797,9 +2795,7 @@ static T_Run parse_params(int argc, char** argv) {
         else if (!strcmp(a, "--no-recycle")) cfg.sx_recycle_on = false;
         else if (!strcmp(a, "--csv"))        run.csv_path = val();
         else {
-            fprintf(stderr, "[flags] unknown argument '%s' "
-                    "(the old positional trace path is gone — the raylib viewer "
-                    "trace is not part of the SIMLIB port)\n", a);
+            fprintf(stderr, "[flags] unknown argument '%s'\n", a);
             exit(1);
         }
     }
@@ -2851,7 +2847,7 @@ int main(int argc, char** argv) {
         else fprintf(stderr, "[csv] could not open '%s'\n", run.csv_path);
     }
 
-    Print("IMS-T8 rare-earth chain — SIMLIB port of main.cpp\n");
+    Print("IMS-T8 rare-earth chain\n");
 
     Init(0.0, (double)run.end_days * DAY);
 
@@ -2859,7 +2855,7 @@ int main(int argc, char** argv) {
     // Register shared sinks first so we can link them later
     g_blocks.max_tons = BLOCKS_CAP; // shared sintered-blocks store
     g_scrap.max_tons  = SCRAP_CAP;  // pooled zone-5 losses
-    // Zone 4 turns the didymium store into a capped feed tank — the first
+    // Zone 4 turns the didymium store into a capped feed tank - the first
     // back-pressure on the SX product push
     g_product.max_tons = PRODUCT_TANK_CAP;
 
@@ -2877,16 +2873,16 @@ int main(int argc, char** argv) {
     g_belt_ore  = new Conveyor("Belt conveyor", &g_crusher->out, &g_flot->feed);
     g_belt_conc = new Conveyor("Concentrate belt", &g_flot->out, &g_digest->feed);
     g_pipe      = new ChemPipe(&g_chem->tank, &g_digest->acid);
-    // Dst is stage F's liquor tank — linked after the Zone 3 chain is built.
+    // Dst is stage F's liquor tank - linked after the Zone 3 chain is built.
     g_belt_pls  = new Conveyor("PLS belt", &g_digest->out, nullptr);
 
 
     // ###############################################################
     // Zone 3 -- Solvent extraction
-    T_Liquor* liq_first = nullptr; // stage 1's tank — the scrub pump feeds it
-    T_Liquor* liq_feed  = nullptr; // stage F's tank — PLS belt + off-spec recycle
-    T_Sponge* spg_first = nullptr; // stage 1's sponge tank — loaded ferry pulls it
-    T_Sponge* spg_last  = nullptr; // stage N's sponge tank — barren ferry fills it
+    T_Liquor* liq_first = nullptr; // stage 1's tank - the scrub pump feeds it
+    T_Liquor* liq_feed  = nullptr; // stage F's tank - PLS belt + off-spec recycle
+    T_Sponge* spg_first = nullptr; // stage 1's sponge tank - loaded ferry pulls it
+    T_Sponge* spg_last  = nullptr; // stage N's sponge tank - barren ferry fills it
 
     T_Liquor* liq_in = new T_Liquor();
     T_Sponge* spg_in = new T_Sponge();
@@ -2908,7 +2904,7 @@ int main(int argc, char** argv) {
 
         // First tank
         if (s == 0) {
-            // Stage 1's tank holds exactly ONE pump pulse — 
+            // Stage 1's tank holds exactly ONE pump pulse - 
             // a full tank triggers the surge relief,
             // which keeps the liquor column alive while sponge is away.
             liq_in->max_tons = SX_SCRUB_SLUG;
