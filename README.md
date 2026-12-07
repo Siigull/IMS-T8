@@ -168,7 +168,14 @@ make simlib_main          # builds the vendored SIMLIB library on first use
 ./simlib_main             # 5-year run, console report every 30 days
 ```
 
-Experiment flags:
+## Experiments
+
+```sh
+cd experiments
+./run_all.sh
+```
+
+## Experiment flags:
 
 | Flag | Meaning |
 | --- | --- |
@@ -186,8 +193,3 @@ Experiment flags:
 | `--raff-recycle` / `--raff-thresh X` / `--raff-rate R` | raffinate reflux (E6): pump the pile back to stage F while its didymium fraction ≥ X; deterministic, no RNG impact | off / 0.03 / 4 t/d |
 | `--seed s` / `--end d` | RNG seed (default 440) / run length in days (default 1825 = 5 years) |
 | `--csv path` | daily experiment log |
-
-The old pre-SIMLIB engine (`main.cpp`, now `old_unused/prev_main.cpp`),
-the raylib trace viewer and their support files (`old_unused/`) are kept
-for reference; the SVGs and zone docs are study material; the simulation
-itself is `simlib_main.cpp`.
