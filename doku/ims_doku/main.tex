@@ -90,9 +90,8 @@ průmyslové flowsheety (Molycorp/Mountain Pass, Rhône-Poulenc, AS Megon)
 včetně typických konfigurací kaskád; statistika \textbf{U.S. Geological Survey Mineral Commodity Summaries 2026} \cite{usgs}, poskytující aktuální
 čísla světové těžby, produkce a cen jednotlivých oxidů, podklady k závodu
 Mountain Pass \cite{sec} a přehledový článek Andersona o úpravě
-bastnásitových a monazitových rud \cite{impc}. Parametry jednotlivých zón modelu vycházejí z těchto
-zdrojů a jsou podrobně zdokumentovány v souborech \texttt{zone1}--\texttt{zone5}
-v repozitáři projektu.
+bastnásitových a monazitových rud \cite{impc}. Parametry jednotlivých zón modelu vycházejí z
+těchto zdrojů.
 
 \subsection{Ověření validity}
 Model byl validován třemi nezávislými způsoby:
@@ -137,15 +136,17 @@ materiálu, aby dostal jednu tunu žádaného didymia (viz experiment E4).
 
 \subsection{Od rudy ke koncentrátu (zóna 1)}
 Bastnásitová ruda s obsahem $\approx$ 8 \% REO se drtí a upravuje
-\textbf{flotací} na koncentrát ($\approx$ 60 \% REO) \cite{xie,impc}. Důl pracuje
+\textbf{flotací} na koncentrát (komerční pásmo 40--60 \% REO \cite{xie,impc}). Důl pracuje
 v souvislém režimu: rypadlo nakládá kamiony, drtič a mlýn běží kontinuálně,
 flotace v kampaních. Typická výtěžnost flotace je 70--85 \% \cite{xie,impc}. Model
 zónu zjednodušuje na důl $\rightarrow$ kamion $\rightarrow$ drtič $\rightarrow$
 pás $\rightarrow$ flotaci s mezisklady; odpad jde na odkaliště.
 
 \subsection{Kyselý rozklad (zóna 2)}
-Koncentrát se rozkládá kyselinou chlorovodíkovou (Molycorp: kalcinace +
-loužení HCl \cite{xie}) za vzniku \textbf{těhotného louhu} (PLS). Kyselina se
+Koncentrát se rozkládá \textbf{kyselinou sírovou} -- pražením s koncentrovanou
+H$_2$SO$_4$ a následným loužením (tzv. acid bake, provozovaný např. v Lynas Mt
+Weld nebo u Bayan Obo \cite{xie,impc}) za vzniku \textbf{těhotného louhu} (PLS).
+Kyselina se
 dopravuje železnicí v pravidelných dodávkách; výpadky dodavatelského řetězce
 trvající dny jsou reálným provozním rizikem, které model explicitně zahrnuje
 (stochastické disrupce s lognormální délkou, medián $\approx$ 6 dní).
@@ -173,7 +174,11 @@ fáze s extrakčním činidlem opačným. Klíčové průmyslové prvky:
 Separace vychází z rozdělovacích koeficientů jednotlivých prvků mezi fáze:
 pro bastnásitový koš platí hrubě $\beta$(Ce/La) $\approx$ 3{,}2,
 $\beta$(Pr/Ce) $\approx$ 2{,}7, $\beta$(Nd/Pr) $\approx$ 1{,}15 a Dy se
-extrahuje téměř kvantitativně \cite{xie}. Každý stupeň posune poměr prvků jen
+extrahuje téměř kvantitativně \cite{xie}. (Hodnoty zvolené pro model, viz
+koncepce; v literatuře se $\beta$ výrazně mění s pH a fázovým poměrem -- pro
+systémy na bázi PC-88A/P507 se $\beta$(Nd/Pr) udává až $\approx$ 1{,}5.
+Na skupinový řez to vliv nemá, protože model Nd/Pr nerozděluje.)
+Každý stupeň posune poměr prvků jen
 nepatrně -- proto materiál kaskádou putuje týdny a proto závod nelze rychle
 přepínat mezi produkty.
 
@@ -247,8 +252,8 @@ velikost vytěžené dávky & Rovnoměrné & 80--120 t & variabilita rypadel \\ 
 obsah REO v rudě & Normální (AR(1)) & střed 8 \%, $\sigma$ 0{,}5 \%, $\varphi$ 0{,}92 & sousední dávky pocházejí z téhož místa ložiska (vykazují prostorovou autokorelaci) \\ \hline
 výtěžnost flotace & Trojúhelníkové & 72/80/88 \% & rozsah dle \cite{xie} \\ \hline
 doba cyklu rozkladu & Trojúhelníkové & 1{,}0/1{,}6/2{,}4 t/h & úzké, ale ne deterministické \\ \hline
-mezidobí disrupce HCl & Exponenciální & střed 120 d & SHO poruch \\ \hline
-délka disrupce HCl & Lognormální & medián 6 d, $\sigma$ 0{,}6 & pravostranně zešikmené výpadky \\ \hline
+mezidobí disrupce H$_2$SO$_4$ & Exponenciální & střed 120 d & SHO poruch \\ \hline
+délka disrupce H$_2$SO$_4$ & Lognormální & medián 6 d, $\sigma$ 0{,}6 & pravostranně zešikmené výpadky \\ \hline
 doba cyklu SX stupně & Trojúhelníkové & 0{,}7/0{,}9/1{,}2 t REO/h & provozní pásmo banky \\ \hline
 mezidobí poruchy stupně & Exponenciální & střed 45 d & SHO poruch \\ \hline
 doba opravy stupně & Lognormální & medián 24 h, $\sigma$ 0{,}5 & opravy se občas protáhnou \\ \hline
@@ -260,8 +265,7 @@ poruchy redukčních pecí & Exp.\ / Logn. & analogicky stupňům & -- \\ \hline
 \end{table}
 
 \subsection{Zjednodušení}
-Zjednodušení jsou záměrná a vedou k čitelnému modelu (kompletní přehled
-je v souboru \texttt{zone3-solvent-extraction.md}):
+Zjednodušení jsou záměrná a vedou k čitelnému modelu:
 
 \begin{itemize}
     \item \textbf{jedna extrakční linka} se skupinovým řezem (didymium vs.
@@ -275,6 +279,21 @@ je v souboru \texttt{zone3-solvent-extraction.md}):
     (3 t) -- bez ztrát a doplňování; výtěžnost je tedy optimistická,
     \item \textbf{separace Ce oxidací} (v Molycorp procesu se Ce odstraňuje
     před kaskádou) je nahrazena separací přímo v kaskádě,
+    \item \textbf{parametry úpravy} leží na okrajích reálných pásem: koncentrát
+    55 \% REO (spodní polovina komerčního pásma 40--60 \%; Mountain Pass prodává
+    $\approx$ 60 \% \cite{sec}) a výtěžnost flotace Triag(72/80/88 \%) na horní
+    hraně literatury (70--85 \%; reálný Mountain Pass naměřil 67--70 \% \cite{sec}),
+    \item \textbf{rozdíl proti Mountain Pass v chémii rozkladu}: tam se koncentrát
+    po kalcinaci louží HCl a většina Ce se odmítá už při loužení, takže do
+    extrakčních vlaků vstupuje odlehčený proud; model se drží síranové cesty
+    bez předčasné Ce-rejekce a posílá do kaskády celý koš,
+    \item \textbf{rafinát bez recirkulace}: vše, co kaskádu opustí jako rafinát,
+    končí definitivně ve skladu odpadu; skupinový řez tak v jednom průchodu
+    zachytí jen $\approx$ 35 \% vstupního Pr+Nd, zatímco reálné závody -- více
+    sériových vlaků s různou chémií, Ce-rejekce před kaskádou, laděný fázový
+    poměr -- dosahují $\approx$ 90 \% výtěžnosti Pr+Nd \cite{sec}. Zda tuto
+    ztrátu srazí levné vracení rafinátu na vstup, zkoumá experiment E6
+    (nepomáhá);
     \item \textbf{poptávka a ceny} nejsou součástí modelu -- ekonomické
     hodnocení je analytickou prací studie nad výstupy modelu a daty USGS
     \cite{usgs},
@@ -307,6 +326,7 @@ uvádí tabulka~\ref{tab:flags}.
 \texttt{--kill-stage \#} \texttt{--kill-at d} & výpad stupně v den \texttt{d} & -- \\ 
 \texttt{--repair-at d} (volitelně oprava) & & \\ \hline
 \texttt{--tbf d} / \texttt{--ttr h} & poruchovost/opravy stupňů & 45 d / 24 h \\ \hline
+\texttt{--raff-recycle} \texttt{--raff-rate R} & reflux rafinátu na vstup kaskády (E6) & vypnuto \\ \hline
 \texttt{--basket "La,Ce,Pr,Nd,Dy"} & koš prvků rudy & bastnásit \\ \hline
 \texttt{--seed s} / \texttt{--end d} & seed / délka běhu & 440 / 1825 d \\ \hline
 \texttt{--csv soubor} & denní + dávkový log & -- \\ \hline
@@ -322,7 +342,7 @@ kódu) jsou uloženy v adresáři \texttt{experiments/}.
 \section{Experimenty}
 
 \subsection{Postup experimentování}
-S modelem bylo provedeno celkem pět experimentů. Všechny běhy jsou
+S modelem bylo provedeno celkem šest experimentů. Všechny běhy jsou
 \textbf{deterministické} (seed 440), takže každé uvedené číslo lze přehrát;
 data jsou v \texttt{experiments/} (CSV + konzolové výstupy + manifesty).
 Sledovanými metrikami jsou zásoba a složení kaskády, produkce
@@ -500,7 +520,11 @@ nechtěných prvků. Poměr je dán kombinací dvou efektů: geologií bastnási
 $\approx$ 5{,}2 t na 1 t didymia ve vstupu) a neúplnou výtěžností didymia
 -- přibližně 65 \% vstupního Pr a Nd odchází do raffinátu
 (za 5 let 1 612 t Nd a 634 t Pr, viz tabulka); výsledný poměr raffinát/produkt
-tak činí $\approx$ 16:1. Ekonomicky to znamená, že cena
+tak činí $\approx$ 16:1. Reálné závody s výtěžností Pr+Nd $\approx$ 90 \%
+\cite{sec} a prodejným La/Ce se pohybují kolem $\approx$ 6:1 -- náš poměr je
+tedy horní (konzervativní) odhad daný zjednodušením jedné extrakční linky;
+jestli ho lze srazit levnou recyklací rafinátu, zkoumá E6. Ekonomicky to
+znamená, že cena
 didymia ($\approx$ 70 \$/kg \cite{usgs}) musí pokrýt náklady na vytěžení, úpravu
 a uložení $\approx$ 16$\times$ větší hmoty téměř bezcenného materiálu
 (La 1 \$/kg, Ce 1{,}7 \$/kg \cite{usgs}). Sklad nechtěných prvků roste
@@ -534,6 +558,71 @@ Každý běh modelu startuje s prázdnými sklady; roční běh ukazuje:
 dodávce je v modelu $\approx$ 2 měsíce čistě materiálového naplnění kaskády;
 to je dolní mez. V reálném provozu je tato doba řádově delší, protože samotná výstavba separační kapacity trvá roky. Model však ukazuje, že i po dokončení stavby potřebuje závod přibližně 60 dní k ustálení profilu čistoty ve 120 tunách materiálu v kaskádě, což nelze urychlit žádným řízením.
 
+\subsection{Experiment 6 -- recyklace rafinátu: dá se poměr z E4 srazit levně?}
+Poslední experiment navazuje na interpretaci E4: přibližně 65 \% vstupního Pr a
+Nd končí v rafinátu, protože jediné východisko kaskády pro lehčí prvky
+vede hromadou odpadu. Kovy vzácných zemin jsou přitom natolik drahé, že se
+v reálném provozu vyplatí znovu zpracovávat i vlastní odpad -- hypotéza
+levné opravy tedy zní: \textbf{co kdyby se rafinát jednoduše vrátil na vstup
+kaskády a prošel separací znovu?}
+
+Do modelu byla přidána \textbf{refluxní pumpa} za přepínačem
+\texttt{--raff-recycle}: odebírá promíchané dávky z hromady rafinátu a vrací
+je do tanku vstupního stupně (13) -- na stejné místo, kam se vrací nevyhovující
+dávky ze stripu. Pumpa pracuje, dokud hromada nese dost didymia (prahová
+frakce (Pr+Nd+Dy)/REO, výchozí 3 \%), a její rychlost řídí \texttt{--raff-rate}.
+Běhy bez přepínače jsou \textbf{bitově identické} s předchozími experimenty
+(ověřeno diffem konzolového výstupu i CSV); pumpa navíc nečerpá žádná náhodná
+čísla, takže ani zapnutý reflux nemění posloupnost čísel generátoru a běhy
+zůstávají vzájemně srovnatelné. Dvouleté běhy (seed 440):
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|r|r|r|}
+\hline
+\textbf{rychlost [t/d]} & \textbf{produkt [t]} & \textbf{$\Delta$} & \textbf{vráceno [t]} & \textbf{didymium v hromadě} \\ \hline
+0 (bez refluxu) & 503{,}8 & -- & 0 & 10{,}7 \% \\ \hline
+4 & 422{,}5 & $-$16 \% & 1 729 & 11{,}5 \% \\ \hline
+8 & 334{,}2 & $-$34 \% & 3 786 & 12{,}7 \% \\ \hline
+16 & 239{,}5 & $-$52 \% & 7 504 & 13{,}1 \% \\ \hline
+32 & 221{,}6 & $-$56 \% & 9 022 & 13{,}7 \% \\ \hline
+32 (práh 0{,}5 \%) & 292{,}1 & $-$42 \% & 10 838 & 13{,}1 \% \\ \hline
+\end{tabular}
+\caption{E6 -- dvouleté běhy: vliv rychlosti recyklace rafinátu na produkci a složení hromady (prahová frakce 3 \% pokud není uvedeno jinak)}
+\label{tab:e6}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e6_raffinate.pdf}
+\caption{E6 -- recyklace rafinátu: produkce klesá s rychlostí čerpání, didymium v hromadě se nesníží}
+\label{fig:e6}
+\end{figure}
+
+Pětiletný běh s mírným refluxem (4 t/d) potvrzuje trend v dlouhém horizontu:
+produkce klesne 1 202 $\rightarrow$ 1 044 t ($-$13 \%), ale didymia v hromadě
+nezubude -- 2 246 $\rightarrow$ 2 263 t; reflux hromadu nevyčistí ani za pět let.
+
+\textbf{Interpretace:} Vracení rafinátu do téže kaskády \textbf{záchyt didymia
+nezvýší}: didymium v hromadě zůstává na 11--14 \% REO při všech rychlostech
+čerpání i po snížení prahu na 0{,}5 \%, a produkce naopak klesá o 16--56 \%,
+protože přečerpaný materiál zabírá kapacitu vlaku, kterou by jinak zpracovával
+čerstvý vstup. Rafinát totiž opouští kaskádu \textbf{v rovnováze s nejnaloženější
+organickou fází posledního stupně}: vrátí-li se na vstup, dorovná se se stejným
+vnitřním profilem kaskády znovu a vyleze stejným složením. Na rozdíl od refluxu
+nevyhovujících dávek ze stripu (E3), který čistotu produktu udržuje, tentýž
+trik na rafinátu nefunguje.
+
+Závěr je dvojí. Za prvé, \textbf{ztrátu Pr+Nd nelze spravit instalatérstvím}: je
+dána chémií a fázovým poměrem jediného vlaku, nikoli tokem materiálu. Reálné
+závody proto rafinát prvního vlaku pouštějí do druhého vlaku s jinou chémií,
+nebo odmítají Ce už při loužení (Mountain Pass \cite{sec}) -- obojí je v modelu
+záměrně mimo rozsah. Za druhé, poměr $\approx$ 16:1 z E4 je \textbf{horní
+(konzervativní) odhad}: při reálné výtěžnosti $\approx$ 90 \% by činil
+$\approx$ 6:1. Hlavní teze zadání to neutahuje -- geologie bastnásitu sama dává
+$\approx$ 5{,}2 t nechtěných prvků na 1 t didymia, a i dokonalá recyklace by
+růst haldy La/Ce zastavit nemohla.
+
 \section{Závěr}
 Model zpracovatelského řetězce vzácných zemin věrně zachycuje strukturu
 průmyslového procesu (flotace $\rightarrow$ kyselý rozklad $\rightarrow$
@@ -558,6 +647,12 @@ $\rightarrow$ redukce $\rightarrow$ NdFeB magnety) a experimenty na něm provede
     závod by proto uživila jen taková skladba poptávky, 
     která dokáže uplatnit i La a Ce (katalyzátory,
     sklo, leštění -- v USA dnes hlavní domácí použití \cite{usgs}).
+    \item \textbf{Recyklace rafinátu nepomáhá} (E6): vracení odpadu na vstup
+    téže kaskády nezvýší záchyt didymia (hromada zůstává na 11--14 \% REO)
+    a produkci spíš snižuje -- ztráta z E4 je dána chémií a fázovým poměrem
+    jediného vlaku, nikoli tokem materiálu, a poměr 16:1 je tak horním
+    (konzervativním) odhadem; reálná řešení -- druhý vlak s jinou chémií,
+    Ce-rejekce před kaskádou -- jsou mimo rozsah modelu.
     \item \textbf{Náběh z nuly} trvá $\approx$ 60 dní na první vyhovující
     dodávku -- a to je jen materiálová část; doba od rozhodnutí k první
     dodávce reálného závodu jsou roky (výstavba + naplnění).
@@ -569,7 +664,28 @@ a nelze rychle změnit složení výstupu podle poptávky,
 plná kaskáda ($\approx$ 120 t REO) se plní $\approx$ 2 měsíce a samotný
 skupinový řez 99{,}5 \% vyžaduje kombinaci 32 stupňů a recyklační
 smyčky. Rychlost dodávky je dána chemií (rozdělovací koeficienty) a zásobou
-materiálu v kaskádě -- ne řízením.
+materiálu v kaskádě -- ne řízením; jak ukazuje E6, nelze ji obejít ani
+recyklací odpadních proudů do téhož vlaku.
+
+\clearpage
+\section*{Příloha --- detailní koncepční diagram modelu}
+\addcontentsline{toc}{section}{Příloha --- detailní koncepční diagram modelu}
+
+Obrázek~\ref{fig:detail} rozvíjí koncepční diagram z kapitoly~3 o všechny
+procesy modelu: v kaskádě je vidět obě trajekty rozpouštědla (naložená fáze
+k stripu, chudá fáze zpět do extrakční sekce), reflux nevyhovujících dávek
+zpět na vstupní stupeň, dodávky kyseliny s výpadky, import dysprosia
+s měsíčním zpožděním, loužení šrotu i jednotlivé výstupy odpadů
+(odkaliště, kal, rafinát, eflovent, struska).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\linewidth]{plots/diagram_drawio.pdf}
+\caption{Detailní koncepční diagram modelu --- celý řetězec od rudy po magnety;
+zóna 3 rozvinuta na vymývací a extrakční sekci s oběma trajekty rozpouštědla
+a recyklačními smyčkami (zdroj: draw.io, převod \texttt{experiments/svg\_labels\_to\_text.py})}
+\label{fig:detail}
+\end{figure}
 
 \begin{thebibliography}{9}
 \bibitem{xie} Xie, F.; Zhang, T. A.; Dreisinger, D.; Doyle, F.: \textit{A

@@ -1,0 +1,5 @@
+binary:  ./simlib_main
+command: ./simlib_main --end 730 --raff-recycle --raff-rate 4 --csv experiments/e6_raff_recycle/rate_4/data.csv
+git:     157db325ef5293712a3a299834ae3221ab7fea04
+date:    2026-12-07T20:57:20+01:00
+    hotovo za 10 s

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================================
-# run_all.sh — spustí experimenty E1–E5 pro IMS-T8
+# run_all.sh — spustí experimenty E1–E6 pro IMS-T8
 #
 # Každý běh uloží do své složky:
 #   manifest.txt  — přesný příkaz, git revize, datum (reprodukovatelnost)
@@ -79,4 +79,24 @@ run "$EXP/e5_rampup" --end 365 --csv "$EXP/e5_rampup/data.csv"
 python3 "$EXP/analyze.py" e5 "$EXP/e5_rampup" | tee "$EXP/e5_rampup/analysis.txt"
 
 echo
-echo "Hotovo. Výstupy: $EXP/e{1,2,3,4,5}*"
+
+echo "== E6: recyklace rafinátu — reflux zpět na vstup kaskády =="
+# Hypotéza z E4: ~65 % vstupního Pr+Nd končí v rafinátu; dá se to levně
+# vrátit? Pumpa vrací rafinát na stupeň 13 (vstup PLS), dokud hromada
+# nese dost didymia (prahová frakce). Sweep rychlosti čerpání + nižší
+# práh + 5leté srovnání. Negativní výsledek: reflux jedním vlakem
+# záchyt nezvýší (rafinát je v rovnováze s profilem kaskády).
+run "$EXP/e6_raff_recycle/baseline"  --end 730 --csv "$EXP/e6_raff_recycle/baseline/data.csv"
+for R in 4 8 16 32; do
+    run "$EXP/e6_raff_recycle/rate_$R" --end 730 --raff-recycle \
+        --raff-rate "$R" --csv "$EXP/e6_raff_recycle/rate_$R/data.csv"
+done
+run "$EXP/e6_raff_recycle/rate_32_lo" --end 730 --raff-recycle --raff-rate 32 \
+    --raff-thresh 0.005 --csv "$EXP/e6_raff_recycle/rate_32_lo/data.csv"
+run "$EXP/e6_raff_recycle/five_year_base" --end 1825 --csv "$EXP/e6_raff_recycle/five_year_base/data.csv"
+run "$EXP/e6_raff_recycle/five_year_r4"  --end 1825 --raff-recycle --raff-rate 4 \
+    --csv "$EXP/e6_raff_recycle/five_year_r4/data.csv"
+python3 "$EXP/analyze.py" e6 "$EXP/e6_raff_recycle" | tee "$EXP/e6_raff_recycle/summary.txt"
+
+echo
+echo "Hotovo. Výstupy: $EXP/e{1,2,3,4,5,6}*"

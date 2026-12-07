@@ -102,8 +102,8 @@ def line_svg(fname, title, series, xlabel, ylabel, hlines=None, fmt="{:.4g}"):
 # ---------------------------------------------------------------- E1: vlak
 
 reps = load_console(os.path.join(ROOT, "experiments/e1_transit/console.txt"))
-line_svg("e1_train.svg", "E1 — zásoba extrakčního vlaku v čase",
-         [("zásoba vlaku [t REO]", [(r["day"], r["train"]) for r in reps])],
+line_svg("e1_train.svg", "E1 — zásoba extrakční kaskády v čase",
+         [("zásoba kaskády [t REO]", [(r["day"], r["train"]) for r in reps])],
          "den", "t REO")
 
 # ---------------------------------------------------------------- E3: dvě grafy
@@ -119,8 +119,8 @@ line_svg("e3_purity.svg", "E3 — čistota, kterou dá samotná kaskáda (recykl
 tar = sorted((r for r in rows if r["no_recycle"] == "0" and r["run"].startswith("target")),
              key=lambda r: float(r["target"]))
 line_svg("e3_target.svg", "E3 — vliv požadované čistoty na produkci (N = 32)",
-         [("on-spec produkce [t/d]", [(float(r["target"]), float(r["onspec_tons_per_day"])) for r in tar]),
-          ("recyklované off-spec [t/d]", [(float(r["target"]),
+         [("vyhovující produkce [t/d]", [(float(r["target"]), float(r["onspec_tons_per_day"])) for r in tar]),
+          ("recyklované nevyhovující [t/d]", [(float(r["target"]),
            float(r["offspec_tons"]) / 200) for r in tar])],
          "cílová čistota (Pr+Nd+Dy)/Σ REO", "t/d", fmt="{:.4g}")
 
@@ -142,6 +142,26 @@ for b in sorted(B5, key=lambda b: b["day"]):
     if not b["offspec"]:
         tot += b["tons"]
         cum.append((b["day"], tot))
-line_svg("e5_rampup.svg", "E5 — náběh závodu z nuly: kumulativní on-spec produkce",
+line_svg("e5_rampup.svg", "E5 — náběh závodu z nuly: kumulativní vyhovující produkce",
          [("kumulativní produkt [t REO]", cum)],
          "den", "t REO")
+
+# ---------------------------------------------------------------- E6: reflux rafinátu
+
+rows6 = [dict(zip(
+    ["run", "raff_rate", "thresh", "onspec_tons", "returned_tons",
+     "pile_dym_pct", "pile_dym_tons", "pile_tons"],
+    line.strip().split(",")))
+    for line in open(os.path.join(ROOT, "experiments/e6_raff_recycle/summary.csv"))
+    if line[:4] not in ("run,", "five")]
+r6 = sorted((r for r in rows6 if not r["run"].startswith("five")),
+            key=lambda r: float(r["raff_rate"]))
+xs6 = [float(r["raff_rate"]) for r in r6]
+line_svg("e6_onspec.svg", "E6 — recyklace rafinátu: produkce (2 roky)",
+         [("vyhovující produkce [t REO]", [(x, float(r["onspec_tons"]))
+                                           for x, r in zip(xs6, r6)])],
+         "rychlost refluxu [t/den]", "t REO")
+line_svg("e6_pile.svg", "E6 — didymium v hromadě rafinátu (2 roky)",
+         [("didymium v hromadě [% REO]", [(x, float(r["pile_dym_pct"]))
+                                         for x, r in zip(xs6, r6)])],
+         "rychlost refluxu [t/den]", "% REO", fmt="{:.3g}")

@@ -5,7 +5,9 @@
 Použití:
     analyze.py e1 <e1_transit_adresář>      — doba průchodu kaskádou
     analyze.py e3 <e3_purity_stages_adresář>— souhrn sweep čistota vs. stupně
+    analyze.py e4 <e4_five_year_adresář>    — pětiletní běh, složení rafinátu
     analyze.py e5 <e5_rampup_adresář>        — náběh závodu z nuly
+    analyze.py e6 <e6_raff_recycle_adresář> — recyklace rafinátu (reflux)
 
 Data čte z data.csv (D = denní snímky, B = strip dávky) a console.txt
 (30denní reporty). Žádné externí závislosti, jen stdlib.
@@ -274,13 +276,89 @@ def cmd_e5(d):
         print("trajektorie vlaku (den, t REO):")
         print("  " + "  ".join(f"{r['day']:.0f}:{r['train']:.0f}" for r in reps))
 
+def cmd_e6(d):
+    print("E6 — recyklace rafinátu (raffinate reflux)")
+    print("=" * 60)
+    print("pumpa vrací rafinát na stupeň 13 (vstup PLS), dokud hromada nese")
+    print("dost didymia; měří se vliv na produkci a složení hromady")
+
+    RAFF_LINE = re.compile(
+        r"raff\s+reflux returned ([\d.]+) t \| pile didymium ([\d.]+) %")
+
+    def load_run(name):
+        sub = os.path.join(d, name)
+        if not os.path.exists(os.path.join(sub, "data.csv")):
+            return None
+        with open(os.path.join(sub, "manifest.txt")) as f:
+            cmd = f.read()
+        m_rate = re.search(r"--raff-rate ([\d.]+)", cmd)
+        m_thr = re.search(r"--raff-thresh ([\d.]+)", cmd)
+        m_end = re.search(r"--end (\d+)", cmd)
+        B, D = load_csv(os.path.join(sub, "data.csv"))
+        on_t = sum(b["tons"] for b in B if not b["offspec"])
+        # vráceno [t] a didymium v hromadě [%] z posledního reportu
+        returned, pile_pct = 0.0, None
+        with open(os.path.join(sub, "console.txt")) as f:
+            for line in f:
+                m = RAFF_LINE.search(line)
+                if m:
+                    returned, pile_pct = float(m.group(1)), float(m.group(2))
+        # didymium (Pr+Nd+Dy) zůstávající v hromadě [t] z posledního D záznamu
+        dym_t, raff_t = None, None
+        if D:
+            snap = D[-1]
+            pr, nd, dy = snap["raff_e"][2], snap["raff_e"][3], snap["raff_e"][4]
+            dym_t, raff_t = pr + nd + dy, snap["raffinate"]
+            if pile_pct is None:
+                pile_pct = 100.0 * dym_t / raff_t if raff_t > 1e-9 else float("nan")
+        return {"run": name,
+                "rate": float(m_rate.group(1)) if m_rate else 0.0,
+                "thresh": float(m_thr.group(1)) if m_thr else 0.03,
+                "end": int(m_end.group(1)) if m_end else 0,
+                "onspec_t": on_t, "returned": returned,
+                "pile_pct": pile_pct, "pile_dym_t": dym_t, "pile_t": raff_t}
+
+    two = [load_run(n) for n in ("baseline", "rate_4", "rate_8",
+                                  "rate_16", "rate_32", "rate_32_lo")]
+    two = [r for r in two if r]
+    base = next((r["onspec_t"] for r in two if r["run"] == "baseline"), None)
+    print(f"\n  {'běh':<14} {'rate t/d':>8} {'práh':>6} {'on-spec [t]':>11} "
+          f"{'Δ baseline':>10} {'vráceno [t]':>11} {'didym v hromadě':>15}")
+    for r in two:
+        pct = ((r["onspec_t"] / base - 1.0) * 100) if base else float("nan")
+        dl = "—" if r["run"] == "baseline" else f"{pct:+.0f} %"
+        print(f"  {r['run']:<14} {r['rate']:>8.0f} {r['thresh']:>6.3f} {r['onspec_t']:>11.1f} "
+              f"{dl:>10} {r['returned']:>11.1f} {r['pile_pct']:>14.2f} %")
+
+    for tag, title in (("five_year_base", "pětiletní běh — baseline"),
+                       ("five_year_r4", "pětiletní běh — reflux rate 4 t/d")):
+        r = load_run(tag)
+        if r:
+            print(f"\n  {title}: on-spec {r['onspec_t']:.1f} t, "
+                  f"rafinát {r['pile_t']:.0f} t, didymium v hromadě "
+                  f"{r['pile_dym_t']:.0f} t ({r['pile_pct']:.1f} %), "
+                  f"vráceno {r['returned']:.0f} t")
+
+    # strojově čitelný souhrn (pro grafy)
+    with open(os.path.join(d, "summary.csv"), "w") as f:
+        f.write("run,raff_rate,thresh,onspec_tons,returned_tons,pile_dym_pct,pile_dym_tons,pile_tons\n")
+        for r in two:
+            f.write(f"{r['run']},{r['rate']:.0f},{r['thresh']},{r['onspec_t']:.2f},"
+                    f"{r['returned']:.2f},{r['pile_pct']:.2f},{r['pile_dym_t']:.1f},{r['pile_t']:.1f}\n")
+        for tag in ("five_year_base", "five_year_r4"):
+            r = load_run(tag)
+            if r:
+                f.write(f"{r['run']},{r['rate']:.0f},{r['thresh']},{r['onspec_t']:.2f},"
+                        f"{r['returned']:.2f},{r['pile_pct']:.2f},{r['pile_dym_t']:.1f},{r['pile_t']:.1f}\n")
+    print(f"\nsouhrn uložen: {os.path.join(d, 'summary.csv')}")
+
 # ---------------------------------------------------------------- main
 
 def main():
-    if len(sys.argv) != 3 or sys.argv[1] not in ("e1", "e3", "e4", "e5"):
+    if len(sys.argv) != 3 or sys.argv[1] not in ("e1", "e3", "e4", "e5", "e6"):
         print(__doc__)
         sys.exit(1)
-    {"e1": cmd_e1, "e3": cmd_e3, "e4": cmd_e4, "e5": cmd_e5}[sys.argv[1]](sys.argv[2])
+    {"e1": cmd_e1, "e3": cmd_e3, "e4": cmd_e4, "e5": cmd_e5, "e6": cmd_e6}[sys.argv[1]](sys.argv[2])
 
 
 if __name__ == "__main__":

@@ -1,0 +1,4269 @@
+IMS-T8 rare-earth chain
+day 30.0
+  mine0  0.0
+  acid0  0.0t 2c
+  truck0 9.1
+  crush0 0.0/162.1
+  belt0  25.0
+  flot0  100.5/98.2
+  tail0  5249.9
+  belt1  26.8
+  pipe0  0.4
+  dig0   40.0/0.0  acid 60.0
+  tail1  223.6
+  belt2  21.2
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  77.6
+  sx1    0.0/0.0
+  sxL03  0.0
+  sxS03  7.0
+  sx2    0.0/0.0
+  sxL04  0.0
+  sxS04  3.6
+  sx3    0.0/0.0
+  sxL05  0.0
+  sxS05  0.0
+  sx4    0.1/0.6
+  sxL06  0.1
+  sxS06  3.7
+  sx5    0.3/0.7
+  sxL07  0.0
+  sxS07  7.4
+  sx6    0.0/0.0
+  sxL08  0.1
+  sxS08  7.5
+  sx7    0.0/0.0
+  sxL09  0.1
+  sxS09  7.7
+  sx8    0.0/0.0
+  sxL10  0.1
+  sxS10  7.8
+  sx9    0.0/0.0
+  sxL11  4.5
+  sxS11  4.0
+  sx10   0.1/0.0
+  sxL12  9.0
+  sxS12  0.0
+  sx11   0.4/0.0
+  sxL13  9.0
+  sxS13  8.3
+  sx12   1.6/1.0  DOWN
+  sxL14  0.4
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  5.6
+  sxS15  0.0
+  sx14   1.1/0.9
+  sxL16  3.9
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  6.7
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  6.8
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  8.7
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  3.5
+  sxS20  0.0
+  sx19   1.2/1.1
+  sxL21  5.9
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  6.2
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  5.9
+  sxS23  0.0
+  sx22   1.7/1.2
+  sxL24  7.3
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  8.4
+  sxS25  0.0
+  sx24   2.0/0.0
+  sxL26  5.1
+  sxS26  0.0
+  sx25   2.1/1.1
+  sxL27  6.3
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  5.1
+  sxS28  0.0
+  sx27   2.1/1.0
+  sxL29  4.3
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  7.9
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  3.4
+  sxS31  0.0
+  sx30   1.9/0.5
+  sxL32  6.7
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.9
+  raffinate385.7
+  product0.0
+  pump0  0.0
+  add    5.0
+  oxacid050.0  (rate 3.00 t/d)
+  prec0  0.0/0.0
+  calc0  0.0/0.0
+  effl   0.0
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  0.0
+  slag   0.0
+  add0   5.0
+  alloy0 0.0
+  flake  0.0
+  mill0  0.0
+  green  0.0
+  sint0  0.0
+  sint1  0.0
+  blocks 0.0
+  mach0  0.0
+  scrap0 0.0
+  magnets0.0
+  sx     train 107.7 t REO | product 0.0 t @ 99.6 % | raffinate 112.1 t | offspec recycled 14.5 t
+  raff   reflux returned 0.0 t | pile didymium 0.62 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 0.0 t @ 0.0 % | slag REO 0.0 t | cake 0.0 t | effluent REE 0.00 t | oxacid burn 0.0 t | 0 MWh
+  z5     magnets 0.0 t (0.00 t/d, 0.0 % REE) | scrap 0.0 t | recycled REE 0.0 t | Dy additive 0.00 t
+day 60.0
+  mine0  95.2
+  acid0  55.0t 3c
+  truck0 39.2
+  crush0 150.0/196.6
+  belt0  25.9
+  flot0  150.0/136.5
+  tail0  12051.3
+  belt1  25.1
+  pipe0  27.1
+  dig0   40.0/18.9  acid 60.0
+  tail1  614.8
+  belt2  28.2
+  sxL01  3.0
+  sxS01  3.4
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  80.1
+  sx1    0.0/0.0
+  sxL03  6.6
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  3.2
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  1.0
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  3.1
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  3.0
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.1
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  3.5
+  sxS09  0.0
+  sx8    0.5/1.1
+  sxL10  3.8
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.7
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.3
+  sxS12  9.2
+  sx11   0.0/0.0
+  sxL13  9.0
+  sxS13  0.0
+  sx12   1.6/0.0
+  sxL14  9.0
+  sxS14  4.6
+  sx13   2.0/1.6
+  sxL15  6.0
+  sxS15  0.0
+  sx14   1.7/0.0
+  sxL16  9.0
+  sxS16  0.0
+  sx15   1.7/1.6
+  sxL17  9.0
+  sxS17  0.0
+  sx16   1.6/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   1.7/0.0
+  sxL19  9.0
+  sxS19  0.0
+  sx18   1.7/1.5
+  sxL20  5.8
+  sxS20  0.0
+  sx19   1.7/1.5
+  sxL21  9.0
+  sxS21  0.0
+  sx20   1.8/1.5
+  sxL22  9.0
+  sxS22  0.0
+  sx21   1.7/1.4
+  sxL23  5.8
+  sxS23  0.0
+  sx22   1.7/1.4
+  sxL24  8.9
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  6.0
+  sxS25  4.2
+  sx24   1.5/1.3
+  sxL26  8.9
+  sxS26  8.3
+  sx25   1.6/1.2
+  sxL27  8.8
+  sxS27  8.1
+  sx26   1.5/1.1
+  sxL28  0.0
+  sxS28  3.9
+  sx27   1.4/0.9
+  sxL29  5.7
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  5.9
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  7.0
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  6.3
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.4/1.3  offspec
+  ferry0 3.4
+  ferry1 0.0
+  ferry2 2.0
+  raffinate1041.6
+  product0.6
+  pump0  0.0
+  add    5.0
+  oxacid047.7  (rate 0.28 t/d)
+  prec0  0.0/2.6
+  calc0  3.0/0.0
+  effl   0.0
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  0.0
+  slag   0.0
+  add0   5.0
+  alloy0 0.0
+  flake  0.0
+  mill0  0.0
+  green  0.0
+  sint0  0.0
+  sint1  0.0
+  blocks 0.0
+  mach0  0.0
+  scrap0 0.0
+  magnets0.0
+  sx     train 159.9 t REO | product 0.6 t @ 99.5 % | raffinate 452.4 t | offspec recycled 56.8 t
+  raff   reflux returned 5.5 t | pile didymium 5.70 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 0.0 t @ 0.0 % | slag REO 0.0 t | cake 2.6 t | effluent REE 0.03 t | oxacid burn 2.3 t | 0 MWh
+  z5     magnets 0.0 t (0.00 t/d, 0.0 % REE) | scrap 0.0 t | recycled REE 0.0 t | Dy additive 0.00 t
+day 90.0
+  mine0  95.2
+  acid0  55.0t 4c
+  truck0 100.0
+  crush0 150.0/92.1
+  belt0  26.0
+  flot0  150.0/133.4
+  tail0  18276.4
+  belt1  27.4
+  pipe0  27.6
+  dig0   40.0/0.0  acid 60.0
+  tail1  1027.6
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  126.0
+  sx1    0.0/0.0
+  sxL03  7.0
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  7.6
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  5.2
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  4.6
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  4.3
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.3
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.3
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  7.5
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  7.0
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.7
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.2
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  6.0
+  sxS14  0.0
+  sx13   2.6/0.0
+  sxL15  6.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  3.0
+  sxS16  0.0
+  sx15   2.2/1.7
+  sxL17  3.0
+  sxS17  0.0
+  sx16   2.0/1.7
+  sxL18  8.7
+  sxS18  0.0
+  sx17   1.7/0.0
+  sxL19  9.0
+  sxS19  0.0
+  sx18   2.0/1.7
+  sxL20  9.0
+  sxS20  0.0
+  sx19   2.1/1.7
+  sxL21  8.9
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.0/1.6
+  sxL23  5.9
+  sxS23  0.0
+  sx22   2.0/1.5
+  sxL24  8.8
+  sxS24  0.0
+  sx23   1.9/1.4
+  sxL25  5.2
+  sxS25  0.0
+  sx24   1.8/1.3
+  sxL26  8.7
+  sxS26  4.3
+  sx25   1.7/1.3
+  sxL27  5.8
+  sxS27  4.2
+  sx26   1.0/0.0
+  sxL28  9.0
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  8.9
+  sxS29  0.0
+  sx28   1.6/0.0
+  sxL30  4.0
+  sxS30  0.0
+  sx29   1.6/0.9
+  sxL31  8.9
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  8.7
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.4
+  raffinate1856.0
+  product1.5
+  pump0  0.0
+  add    4.7
+  oxacid00.7  (rate 0.28 t/d)
+  prec0  0.0/3.5
+  calc0  3.0/6.4
+  effl   0.7
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  2.4
+  slag   2.0
+  add0   4.7
+  alloy0 1.9
+  flake  7.2
+  mill0  2.5
+  green  0.7
+  sint0  0.7
+  sint1  1.4
+  blocks 0.0
+  mach0  1.5
+  scrap0 0.0
+  magnets39.3
+  sx     train 168.1 t REO | product 1.5 t @ 99.6 % | raffinate 898.3 t | offspec recycled 77.4 t
+  raff   reflux returned 43.8 t | pile didymium 8.81 % (thresh 0.03)
+  z4     oxide 6.4 t @ 99.6 % | metal 2.4 t @ 99.6 % | slag REO 2.0 t | cake 3.5 t | effluent REE 0.73 t | oxacid burn 49.3 t | 296 MWh
+  z5     magnets 39.3 t (0.44 t/d, 99.6 % REE) | scrap 0.0 t | recycled REE 4.8 t | Dy additive 0.29 t
+day 120.0
+  mine0  0.0
+  acid0  340.0t 4c
+  truck0 2.2
+  crush0 100.0/134.0
+  belt0  25.9
+  flot0  150.0/133.4
+  tail0  26198.7
+  belt1  17.7
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  1550.7
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  109.2
+  sx1    0.0/0.0
+  sxL03  6.7
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  3.2
+  sxS04  3.7
+  sx3    0.3/0.7  DOWN
+  sxL05  0.0
+  sxS05  7.4
+  sx4    0.0/0.0
+  sxL06  0.0
+  sxS06  7.5
+  sx5    0.0/0.0
+  sxL07  0.0
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  2.0
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  4.1
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.1
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.6
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  4.0
+  sxS12  12.9
+  sx11   0.6/1.2  DOWN
+  sxL13  0.3
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  3.5
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.3
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  8.3
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  4.9
+  sxS17  0.0
+  sx16   1.0/1.1
+  sxL18  5.9
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  8.8
+  sxS19  0.0
+  sx18   1.2/0.0
+  sxL20  6.2
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  3.8
+  sxS21  0.0
+  sx20   1.3/1.3
+  sxL22  5.6
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  6.1
+  sxS23  0.0
+  sx22   1.5/1.4
+  sxL24  6.1
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  8.6
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  7.9
+  sxS26  0.0
+  sx25   1.8/1.4
+  sxL27  8.9
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  6.0
+  sxS28  0.0
+  sx27   1.9/0.0
+  sxL29  9.0
+  sxS29  0.0
+  sx28   2.0/1.2
+  sxL30  6.0
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.5
+  sxS31  0.0
+  sx30   2.1/0.7
+  sxL32  6.0
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.3
+  raffinate2793.0
+  product6.2
+  pump0  0.0
+  add    4.5
+  oxacid034.2  (rate 4.00 t/d)
+  prec0  1.5/11.9
+  calc0  3.0/3.3
+  effl   1.2
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  4.4
+  slag   4.1
+  add0   4.5
+  alloy0 1.9
+  flake  5.9
+  mill0  2.5
+  green  0.7
+  sint0  0.0
+  sint1  1.4
+  blocks 1.4
+  mach0  2.0
+  scrap0 0.1
+  magnets88.7
+  sx     train 117.7 t REO | product 6.2 t @ 99.6 % | raffinate 1460.8 t | offspec recycled 94.8 t
+  raff   reflux returned 98.7 t | pile didymium 10.78 % (thresh 0.03)
+  z4     oxide 3.3 t @ 99.6 % | metal 4.4 t @ 99.6 % | slag REO 4.1 t | cake 11.9 t | effluent REE 1.24 t | oxacid burn 90.8 t | 579 MWh
+  z5     magnets 88.7 t (0.74 t/d, 99.6 % REE) | scrap 0.1 t | recycled REE 10.8 t | Dy additive 0.54 t
+day 150.0
+  mine0  351.7
+  acid0  50.0t 3c
+  truck0 0.0
+  crush0 100.0/150.8
+  belt0  25.0
+  flot0  111.9/139.3
+  tail0  34202.8
+  belt1  26.4
+  pipe0  25.8
+  dig0   40.0/0.0  acid 60.0
+  tail1  2018.4
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  128.2
+  sx1    0.0/0.0
+  sxL03  0.2
+  sxS03  3.6
+  sx2    0.0/0.0
+  sxL04  0.1
+  sxS04  3.7
+  sx3    0.0/0.0
+  sxL05  0.1
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  0.0
+  sxS06  0.0
+  sx5    0.4/0.7
+  sxL07  0.9
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  4.1
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  3.1
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  0.7
+  sxS10  0.0
+  sx9    0.5/1.0
+  sxL11  3.9
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.1
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  4.3
+  sxS13  0.0
+  sx12   1.4/1.7
+  sxL14  8.5
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  9.0
+  sxS15  0.0
+  sx14   2.3/0.0
+  sxL16  3.1
+  sxS16  0.0
+  sx15   2.1/1.3
+  sxL17  2.6
+  sxS17  0.0
+  sx16   1.7/1.2
+  sxL18  5.3
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  8.8
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  5.9
+  sxS20  0.0
+  sx19   1.2/1.2
+  sxL21  3.1
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  7.8
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  6.1
+  sxS23  0.0
+  sx22   1.1/0.0
+  sxL24  3.3
+  sxS24  0.0
+  sx23   1.2/1.2
+  sxL25  6.2
+  sxS25  0.0
+  sx24   0.8/0.0
+  sxL26  6.0
+  sxS26  0.0
+  sx25   1.3/0.0
+  sxL27  8.3
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  6.0
+  sxS28  0.0
+  sx27   1.5/1.2
+  sxL29  8.4
+  sxS29  0.0
+  sx28   1.6/0.0
+  sxL30  9.0
+  sxS30  4.0
+  sx29   1.7/0.0
+  sxL31  5.9
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  8.4
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.4
+  raffinate3629.4
+  product5.2
+  pump0  0.0
+  add    4.2
+  oxacid01.1  (rate 0.96 t/d)
+  prec0  0.0/8.6
+  calc0  0.0/1.7
+  effl   1.7
+  red0   1.7
+  red1   1.7
+  red2   0.0
+  ingot  6.7
+  slag   6.3
+  add0   4.2
+  alloy0 1.9
+  flake  6.4
+  mill0  2.5
+  green  0.7
+  sint0  0.0
+  sint1  0.0
+  blocks 2.1
+  mach0  1.5
+  scrap0 0.4
+  magnets140.0
+  sx     train 119.7 t REO | product 5.2 t @ 99.6 % | raffinate 1932.3 t | offspec recycled 120.9 t
+  raff   reflux returned 165.2 t | pile didymium 11.38 % (thresh 0.03)
+  z4     oxide 1.7 t @ 99.6 % | metal 6.7 t @ 99.6 % | slag REO 6.3 t | cake 8.6 t | effluent REE 1.74 t | oxacid burn 123.9 t | 874 MWh
+  z5     magnets 140.0 t (0.93 t/d, 99.6 % REE) | scrap 0.4 t | recycled REE 17.2 t | Dy additive 0.79 t
+day 180.0
+  mine0  1993.6
+  acid0  0.0t 5c
+  truck0 58.4
+  crush0 150.0/142.3
+  belt0  26.9
+  flot0  150.0/144.4
+  tail0  35142.7
+  belt1  29.9
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  2102.1
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  143.0
+  sx1    0.0/0.0
+  sxL03  3.3
+  sxS03  0.0
+  sx2    0.2/0.4
+  sxL04  5.7
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.9
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  6.4
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  7.9
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  6.0
+  sxS08  0.0
+  sx7    0.2/0.4
+  sxL09  8.5
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  8.8
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.6
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.2
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  5.7
+  sxS13  0.0
+  sx12   0.7/0.6
+  sxL14  3.2
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  8.1
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  7.4
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  7.4
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  3.6
+  sxS18  0.0
+  sx17   0.6/0.5
+  sxL19  4.3
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  7.1
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  7.4
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  8.8
+  sxS22  3.4
+  sx21   0.6/0.0
+  sxL23  5.6
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  7.1
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  7.6
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  6.8
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  7.6
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  4.1
+  sxS28  0.0
+  sx27   0.6/0.3
+  sxL29  4.9
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  8.2
+  sxS30  0.0
+  sx29   0.6/0.0
+  sxL31  8.5
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.1
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.0
+  raffinate4014.7
+  product8.8
+  pump0  0.0
+  add    4.0
+  oxacid034.2  (rate 3.99 t/d)
+  prec0  1.5/10.8
+  calc0  3.0/3.4
+  effl   2.3
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  5.6
+  slag   8.1
+  add0   4.0
+  alloy0 1.9
+  flake  6.3
+  mill0  2.5
+  green  0.4
+  sint0  0.4
+  sint1  1.5
+  blocks 0.9
+  mach0  2.0
+  scrap0 0.0
+  magnets191.6
+  sx     train 58.1 t REO | product 8.8 t @ 99.7 % | raffinate 2041.0 t | offspec recycled 139.9 t
+  raff   reflux returned 277.7 t | pile didymium 11.08 % (thresh 0.03)
+  z4     oxide 3.4 t @ 99.6 % | metal 5.6 t @ 99.6 % | slag REO 8.1 t | cake 10.8 t | effluent REE 2.33 t | oxacid burn 165.8 t | 1134 MWh
+  z5     magnets 191.6 t (1.06 t/d, 99.6 % REE) | scrap 0.0 t | recycled REE 23.6 t | Dy additive 1.03 t
+day 210.0
+  mine0  231.2
+  acid0  0.0t 2c
+  truck0 100.0
+  crush0 150.0/92.0
+  belt0  26.9
+  flot0  150.0/141.5
+  tail0  39520.6
+  belt1  25.6
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  2393.5
+  belt2  0.0
+  sxL01  3.0
+  sxS01  9.7
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  87.4
+  sx1    0.0/0.0
+  sxL03  7.6
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  3.9
+  sxS04  0.0
+  sx3    0.1/0.4
+  sxL05  3.3
+  sxS05  0.0
+  sx4    0.2/0.4
+  sxL06  5.3
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  5.7
+  sxS07  0.0
+  sx6    0.2/0.5
+  sxL08  8.9
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  4.6
+  sxS09  0.0
+  sx8    0.3/0.6
+  sxL10  8.3
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.5
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  6.8
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  7.8
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  3.8
+  sxS14  0.0
+  sx13   0.7/1.1
+  sxL15  6.4
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.9
+  sxS16  0.0
+  sx15   1.2/1.4
+  sxL17  7.6
+  sxS17  0.0
+  sx16   0.1/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   1.9/0.0
+  sxL19  3.0
+  sxS19  0.0
+  sx18   2.2/1.5
+  sxL20  4.9
+  sxS20  0.0
+  sx19   2.2/1.5
+  sxL21  8.8
+  sxS21  0.0
+  sx20   0.6/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.1/1.4
+  sxL23  6.0
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  5.2
+  sxS24  0.0
+  sx23   2.0/1.3
+  sxL25  3.3
+  sxS25  0.0
+  sx24   1.9/1.2
+  sxL26  2.3
+  sxS26  0.0
+  sx25   1.9/1.1
+  sxL27  8.3
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  7.6
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  7.8
+  sxS29  3.8
+  sx28   1.6/0.0
+  sxL30  3.9
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.0
+  sxS31  0.0
+  sx30   1.4/0.4
+  sxL32  4.5
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.2/0.8
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.0
+  raffinate4627.2
+  product15.0
+  pump0  0.0
+  add    3.4
+  oxacid020.5  (rate 0.98 t/d)
+  prec0  1.5/2.5
+  calc0  3.0/1.5
+  effl   2.9
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  10.6
+  slag   10.5
+  add0   3.4
+  alloy0 1.9
+  flake  6.9
+  mill0  2.5
+  green  0.4
+  sint0  1.5
+  sint1  0.0
+  blocks 0.0
+  mach0  1.3
+  scrap0 2.4
+  magnets243.0
+  sx     train 118.3 t REO | product 15.0 t @ 99.7 % | raffinate 2254.2 t | offspec recycled 139.9 t
+  raff   reflux returned 382.5 t | pile didymium 10.63 % (thresh 0.03)
+  z4     oxide 1.5 t @ 99.7 % | metal 10.6 t @ 99.7 % | slag REO 10.5 t | cake 2.5 t | effluent REE 2.86 t | oxacid burn 204.5 t | 1461 MWh
+  z5     magnets 243.0 t (1.16 t/d, 99.6 % REE) | scrap 2.4 t | recycled REE 28.8 t | Dy additive 1.58 t
+day 240.0
+  mine0  142.6
+  acid0  25.0t 2c
+  truck0 100.0
+  crush0 150.0/56.5
+  belt0  26.9
+  flot0  150.0/121.0
+  tail0  44451.2
+  belt1  29.9
+  pipe0  28.4
+  dig0   40.0/0.0  acid 60.0
+  tail1  2690.2
+  belt2  0.0
+  sxL01  3.0
+  sxS01  113.9
+  sx0    0.0/0.0
+  sxL02  6.6
+  sxS02  0.0
+  sx1    0.0/0.0
+  sxL03  7.4
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  8.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.9
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  8.4
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  8.1
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.9
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  6.8
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  7.6
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.5
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  8.5
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  7.8
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  7.2
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  7.1
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  7.0
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  8.2
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  8.1
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  6.0
+  sxS19  0.0
+  sx18   1.1/1.3
+  sxL20  9.0
+  sxS20  0.0
+  sx19   1.6/0.0
+  sxL21  9.0
+  sxS21  0.0
+  sx20   1.7/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.0/0.0
+  sxL23  9.0
+  sxS23  4.4
+  sx22   2.2/1.4
+  sxL24  9.0
+  sxS24  0.0
+  sx23   2.2/0.0
+  sxL25  9.0
+  sxS25  4.3
+  sx24   2.2/1.2
+  sxL26  0.0
+  sxS26  8.3
+  sx25   2.1/1.1
+  sxL27  5.8
+  sxS27  0.0
+  sx26   2.1/1.0
+  sxL28  2.9
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  5.0
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  5.9
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.2
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.7
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.3/1.3
+  ferry0 3.3
+  ferry1 0.0
+  ferry2 0.0
+  raffinate5251.1
+  product15.0
+  pump0  0.0
+  add    2.9
+  oxacid021.2  (rate 2.24 t/d)
+  prec0  1.5/8.2  busy
+  calc0  3.0/9.8
+  effl   3.6
+  red0   1.7
+  red1   1.7  DOWN
+  red2   1.7
+  ingot  14.5
+  slag   12.7
+  add0   2.9
+  alloy0 1.9
+  flake  7.4
+  mill0  2.5
+  green  0.4
+  sint0  1.5
+  sint1  0.4
+  blocks 0.8
+  mach0  0.0
+  scrap0 7.7
+  magnets292.8
+  sx     train 120.3 t REO | product 15.0 t @ 99.6 % | raffinate 2532.7 t | offspec recycled 139.9 t
+  raff   reflux returned 487.3 t | pile didymium 10.32 % (thresh 0.03)
+  z4     oxide 9.8 t @ 99.6 % | metal 14.5 t @ 99.7 % | slag REO 12.7 t | cake 8.2 t | effluent REE 3.63 t | oxacid burn 253.8 t | 1774 MWh
+  z5     magnets 292.8 t (1.22 t/d, 99.6 % REE) | scrap 7.7 t | recycled REE 33.6 t | Dy additive 2.14 t
+day 270.0
+  mine0  0.0
+  acid0  335.0t 4c
+  truck0 0.0
+  crush0 0.0/85.0
+  belt0  27.9
+  flot0  150.0/137.6
+  tail0  51390.3
+  belt1  27.2
+  pipe0  14.4
+  dig0   40.0/10.8  acid 60.0
+  tail1  3135.5
+  belt2  17.8
+  sxL01  3.0
+  sxS01  81.2
+  sx0    0.0/0.0
+  sxL02  5.1
+  sxS02  0.0
+  sx1    0.0/0.0
+  sxL03  8.7
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  7.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  8.1
+  sxS05  3.4
+  sx4    0.0/0.0
+  sxL06  4.5
+  sxS06  0.0
+  sx5    0.1/0.0
+  sxL07  6.0
+  sxS07  0.0
+  sx6    0.2/0.0
+  sxL08  7.9
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  8.5
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.2
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  4.2
+  sxS11  0.0
+  sx10   0.3/0.8
+  sxL12  9.0
+  sxS12  4.1
+  sx11   0.4/1.1
+  sxL13  9.0
+  sxS13  4.0
+  sx12   1.3/0.0
+  sxL14  9.0
+  sxS14  0.0
+  sx13   0.9/0.0
+  sxL15  9.0
+  sxS15  4.3
+  sx14   1.1/0.0
+  sxL16  9.0
+  sxS16  4.4
+  sx15   0.1/0.0
+  sxL17  9.0
+  sxS17  9.1
+  sx16   1.8/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  9.0
+  sxS19  4.6
+  sx18   2.0/1.6
+  sxL20  6.0
+  sxS20  0.0
+  sx19   2.1/1.6
+  sxL21  9.0
+  sxS21  0.0
+  sx20   2.2/1.6
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.3/0.0
+  sxL23  8.9
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  6.5
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  7.0
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  9.0
+  sxS26  0.0
+  sx25   2.3/0.0
+  sxL27  6.0
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  9.0
+  sxS28  0.0
+  sx27   2.2/1.1
+  sxL29  6.0
+  sxS29  0.0
+  sx28   2.0/1.2
+  sxL30  5.7
+  sxS30  0.0
+  sx29   2.1/0.9
+  sxL31  5.8
+  sxS31  0.0
+  sx30   2.1/0.7
+  sxL32  5.0
+  sxS32  0.0
+  sx31   2.1/0.0
+  strip0 3.3/1.4
+  ferry0 3.2
+  ferry1 0.0
+  ferry2 0.0
+  raffinate5983.4
+  product15.0
+  pump0  0.0
+  add    2.3
+  oxacid050.0  (rate 2.53 t/d)
+  prec0  1.5/11.3
+  calc0  3.0/19.3
+  effl   4.3
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  15.9
+  slag   14.7
+  add0   2.3
+  alloy0 1.9
+  flake  8.0
+  mill0  2.5
+  green  0.4
+  sint0  0.4
+  sint1  1.5
+  blocks 0.9
+  mach0  0.0
+  scrap0 18.5
+  magnets343.1
+  sx     train 158.8 t REO | product 15.0 t @ 99.6 % | raffinate 2906.5 t | offspec recycled 139.9 t
+  raff   reflux returned 520.9 t | pile didymium 10.19 % (thresh 0.03)
+  z4     oxide 19.3 t @ 99.7 % | metal 15.9 t @ 99.7 % | slag REO 14.7 t | cake 11.3 t | effluent REE 4.30 t | oxacid burn 300.0 t | 2057 MWh
+  z5     magnets 343.1 t (1.27 t/d, 99.6 % REE) | scrap 18.5 t | recycled REE 36.6 t | Dy additive 2.69 t
+day 300.0
+  mine0  0.0
+  acid0  0.0t 2c
+  truck0 4.4
+  crush0 0.0/60.0
+  belt0  25.0
+  flot0  115.0/133.1
+  tail0  58783.6
+  belt1  25.0
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  3610.0
+  belt2  0.0
+  sxL01  3.0
+  sxS01  116.6
+  sx0    0.0/0.0
+  sxL02  1.5
+  sxS02  0.0
+  sx1    0.1/0.4
+  sxL03  2.7
+  sxS03  0.0
+  sx2    0.1/0.4
+  sxL04  5.2
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.8
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  7.0
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  8.4
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  8.5
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.6
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.3
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.8
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.3
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.2
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  7.3
+  sxS14  0.0
+  sx13   0.9/0.0
+  sxL15  6.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  8.8
+  sxS16  0.0
+  sx15   1.6/0.0
+  sxL17  9.0
+  sxS17  0.0
+  sx16   2.0/1.6
+  sxL18  5.8
+  sxS18  0.0
+  sx17   2.1/1.6
+  sxL19  5.7
+  sxS19  0.0
+  sx18   2.2/1.5
+  sxL20  5.4
+  sxS20  0.0
+  sx19   2.2/1.5
+  sxL21  9.0
+  sxS21  0.0
+  sx20   2.1/1.4
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.1/1.3
+  sxL23  9.0
+  sxS23  0.0
+  sx22   2.0/0.0
+  sxL24  8.6
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  8.9
+  sxS25  0.0
+  sx24   1.7/0.0
+  sxL26  8.8
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  7.6
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  5.9
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  8.7
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  8.6
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.2
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.5
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.2/1.5
+  ferry0 3.2
+  ferry1 0.0
+  ferry2 0.0
+  raffinate6880.0
+  product15.0
+  pump0  0.0
+  add    6.8
+  oxacid011.7  (rate 0.28 t/d)
+  prec0  1.5/6.7  busy
+  calc0  3.0/18.5
+  effl   4.9
+  red0   1.7
+  red1   1.7
+  red2   1.7  DOWN
+  ingot  19.4
+  slag   17.0
+  add0   6.8
+  alloy0 1.9
+  flake  6.0
+  mill0  2.5
+  green  0.7
+  sint0  0.0
+  sint1  1.4
+  blocks 0.7
+  mach0  1.5
+  scrap0 28.0
+  magnets394.0
+  sx     train 130.2 t REO | product 15.0 t @ 99.7 % | raffinate 3437.4 t | offspec recycled 139.9 t
+  raff   reflux returned 578.1 t | pile didymium 10.53 % (thresh 0.03)
+  z4     oxide 18.5 t @ 99.7 % | metal 19.4 t @ 99.7 % | slag REO 17.0 t | cake 6.7 t | effluent REE 4.88 t | oxacid burn 338.3 t | 2366 MWh
+  z5     magnets 394.0 t (1.31 t/d, 99.6 % REE) | scrap 28.0 t | recycled REE 40.2 t | Dy additive 3.21 t
+day 330.0
+  mine0  1936.7
+  acid0  0.0t 5c
+  truck0 100.0
+  crush0 150.0/111.8
+  belt0  19.4
+  flot0  150.0/144.8
+  tail0  58868.7
+  belt1  25.0
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  3621.2
+  belt2  0.0
+  sxL01  3.0
+  sxS01  104.1
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  6.4
+  sx1    0.0/0.0
+  sxL03  0.1
+  sxS03  3.2
+  sx2    0.0/0.0
+  sxL04  3.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  0.8
+  sxS05  0.0
+  sx4    0.1/0.2
+  sxL06  0.0
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  6.0
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  6.0
+  sxS08  3.2
+  sx7    0.0/0.0
+  sxL09  1.9
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  8.4
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  7.1
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.2
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.3
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  6.1
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  8.5
+  sxS15  0.0
+  sx14   0.5/0.0
+  sxL16  8.6
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  8.4
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  6.0
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  7.9
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  9.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  8.1
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  4.0
+  sxS22  0.0
+  sx21   0.5/0.3
+  sxL23  8.0
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  7.9
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  4.8
+  sxS25  0.0
+  sx24   0.5/0.3
+  sxL26  3.9
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  7.4
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  5.9
+  sxS28  0.0
+  sx27   0.5/0.3
+  sxL29  4.3
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  3.9
+  sxS30  0.0
+  sx29   0.5/0.2
+  sxL31  3.5
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.6
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.2/0.9
+  ferry0 3.2
+  ferry1 3.0
+  ferry2 0.0
+  raffinate7297.3
+  product15.0
+  pump0  0.0
+  add    6.3
+  oxacid045.2  (rate 3.11 t/d)
+  prec0  1.5/10.6
+  calc0  3.0/19.5
+  effl   5.5
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  22.2
+  slag   19.0
+  add0   6.3
+  alloy0 1.9  DOWN
+  flake  2.1
+  mill0  2.5
+  green  0.7
+  sint0  0.7
+  sint1  1.4
+  blocks 0.0
+  mach0  1.5
+  scrap0 33.6
+  magnets446.0
+  sx     train 34.3 t REO | product 15.0 t @ 99.8 % | raffinate 3509.7 t | offspec recycled 139.9 t
+  raff   reflux returned 696.0 t | pile didymium 10.47 % (thresh 0.03)
+  z4     oxide 19.5 t @ 99.8 % | metal 22.2 t @ 99.7 % | slag REO 19.0 t | cake 10.6 t | effluent REE 5.52 t | oxacid burn 379.8 t | 2658 MWh
+  z5     magnets 446.0 t (1.35 t/d, 99.6 % REE) | scrap 33.6 t | recycled REE 45.1 t | Dy additive 3.66 t
+day 360.0
+  mine0  516.6
+  acid0  70.0t 2c
+  truck0 0.0
+  crush0 100.0/161.8
+  belt0  25.0
+  flot0  44.4/144.3
+  tail0  63374.1
+  belt1  26.8
+  pipe0  25.0
+  dig0   11.9/0.0  acid 60.0
+  tail1  3918.7
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  138.3
+  sx1    0.0/0.0
+  sxL03  0.0
+  sxS03  3.8
+  sx2    0.0/0.0
+  sxL04  0.8
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  3.2
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  0.1
+  sxS06  0.0
+  sx5    0.5/1.0
+  sxL07  0.0
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  1.3
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  4.8
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.7
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  4.1
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  5.3
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.0
+  sxS13  0.0
+  sx12   1.2/1.3
+  sxL14  3.2
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.4
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.6
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  3.3
+  sxS17  0.0
+  sx16   1.3/1.4
+  sxL18  7.3
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  6.3
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  7.8
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  7.4
+  sxS21  0.0
+  sx20   1.9/1.5
+  sxL22  8.9
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  5.8
+  sxS23  0.0
+  sx22   2.1/1.5
+  sxL24  7.0
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  7.9
+  sxS25  0.0
+  sx24   2.2/1.4
+  sxL26  6.5
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  4.0
+  sxS27  0.0
+  sx26   2.1/1.2
+  sxL28  8.7
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  8.4
+  sxS29  0.0
+  sx28   2.0/0.0
+  sxL30  5.5
+  sxS30  0.0
+  sx29   1.9/0.8
+  sxL31  8.5
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.9
+  sxS32  0.0
+  sx31   1.6/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.4
+  raffinate7916.2
+  product1.2
+  pump0  0.0
+  add    5.9
+  oxacid08.2  (rate 0.28 t/d)
+  prec0  0.0/3.0
+  calc0  3.0/16.9
+  effl   6.1
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  26.9
+  slag   21.2
+  add0   5.9
+  alloy0 1.9
+  flake  5.5
+  mill0  2.5
+  green  0.7
+  sint0  0.7
+  sint1  1.4
+  blocks 1.5
+  mach0  1.2
+  scrap0 25.8
+  magnets494.7
+  sx     train 136.2 t REO | product 1.2 t @ 99.7 % | raffinate 3706.6 t | offspec recycled 181.6 t
+  raff   reflux returned 785.6 t | pile didymium 10.00 % (thresh 0.03)
+  z4     oxide 16.9 t @ 99.7 % | metal 26.9 t @ 99.7 % | slag REO 21.2 t | cake 3.0 t | effluent REE 6.09 t | oxacid burn 416.8 t | 2988 MWh
+  z5     magnets 494.7 t (1.37 t/d, 99.6 % REE) | scrap 25.8 t | recycled REE 53.5 t | Dy additive 4.13 t
+day 390.0
+  mine0  0.0
+  acid0  275.0t 4c
+  truck0 0.0
+  crush0 0.0/195.3
+  belt0  27.1
+  flot0  150.0/144.8
+  tail0  70493.6
+  belt1  27.8
+  pipe0  29.8
+  dig0   40.0/0.0  acid 60.0
+  tail1  4400.9
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  118.6
+  sx1    0.0/0.0
+  sxL03  7.2
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  6.1
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  4.1
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  1.5
+  sxS06  0.0
+  sx5    0.4/0.8
+  sxL07  5.8
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  8.8
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  6.7
+  sxS09  4.0
+  sx8    0.0/0.0
+  sxL10  5.3
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  5.7
+  sxS11  0.0
+  sx10   0.6/1.3
+  sxL12  0.8
+  sxS12  9.5
+  sx11   0.8/1.7
+  sxL13  7.5
+  sxS13  0.0
+  sx12   1.3/0.0
+  sxL14  9.0
+  sxS14  0.0
+  sx13   2.0/1.8
+  sxL15  9.0
+  sxS15  0.0
+  sx14   2.4/0.0
+  sxL16  9.0
+  sxS16  0.0
+  sx15   2.4/0.0
+  sxL17  3.0
+  sxS17  0.0
+  sx16   2.4/1.8
+  sxL18  7.4
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  9.0
+  sxS19  4.7
+  sx18   2.3/0.0
+  sxL20  8.9
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  8.7
+  sxS21  0.0
+  sx20   2.2/1.7
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.2/0.0
+  sxL23  6.0
+  sxS23  0.0
+  sx22   2.2/1.6
+  sxL24  9.0
+  sxS24  0.0
+  sx23   2.1/0.0
+  sxL25  7.2
+  sxS25  4.6
+  sx24   2.1/0.0
+  sxL26  5.9
+  sxS26  0.0
+  sx25   1.7/0.0
+  sxL27  9.0
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  8.9
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  5.8
+  sxS29  0.0
+  sx28   2.0/1.2
+  sxL30  6.0
+  sxS30  0.0
+  sx29   1.8/0.0
+  sxL31  9.0
+  sxS31  0.0
+  sx30   1.9/0.6
+  sxL32  8.3
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.4/0.0
+  ferry0 0.0
+  ferry1 0.0
+  ferry2 0.0
+  raffinate8681.6
+  product2.5
+  pump0  0.0
+  add    5.5
+  oxacid031.7  (rate 3.42 t/d)
+  prec0  1.5/7.4
+  calc0  3.0/1.7
+  effl   6.4
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  25.1
+  slag   22.8
+  add0   5.5
+  alloy0 1.9
+  flake  6.1
+  mill0  2.5
+  green  0.7
+  sint0  1.4
+  sint1  0.0
+  blocks 1.4
+  mach0  0.0
+  scrap0 15.1
+  magnets546.4
+  sx     train 188.8 t REO | product 2.5 t @ 99.6 % | raffinate 4135.3 t | offspec recycled 220.5 t
+  raff   reflux returned 849.1 t | pile didymium 10.33 % (thresh 0.03)
+  z4     oxide 1.7 t @ 99.6 % | metal 25.1 t @ 99.7 % | slag REO 22.8 t | cake 7.4 t | effluent REE 6.38 t | oxacid burn 443.3 t | 3233 MWh
+  z5     magnets 546.4 t (1.40 t/d, 99.7 % REE) | scrap 15.1 t | recycled REE 63.1 t | Dy additive 4.53 t
+day 420.0
+  mine0  0.0
+  acid0  0.0t 3c
+  truck0 0.0
+  crush0 0.0/0.0
+  belt0  0.0
+  flot0  0.0/89.6
+  tail0  78801.3
+  belt1  27.0
+  pipe0  0.0
+  dig0   40.0/0.0  acid 46.2
+  tail1  4956.2
+  belt2  0.0
+  sxL01  3.0
+  sxS01  146.0
+  sx0    0.0/0.0
+  sxL02  6.3
+  sxS02  0.0
+  sx1    0.0/0.0
+  sxL03  6.7
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  6.1
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.9
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  6.3
+  sxS06  0.0
+  sx5    0.2/0.0
+  sxL07  6.7
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.0
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.4
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  7.3
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.2
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  6.2
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  7.7
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  6.0
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.0
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  6.0
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  6.0
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  6.0
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  6.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  6.0
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  6.0
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  9.0
+  sxS23  0.0
+  sx22   1.9/0.0
+  sxL24  6.0
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  6.0
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  6.0
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  6.0
+  sxS27  0.0
+  sx26   1.9/0.0
+  sxL28  6.0
+  sxS28  0.0
+  sx27   1.9/0.0
+  sxL29  9.0
+  sxS29  0.0
+  sx28   1.9/0.0
+  sxL30  9.0
+  sxS30  0.0
+  sx29   1.9/0.0
+  sxL31  9.0
+  sxS31  0.0
+  sx30   1.8/0.0
+  sxL32  6.0
+  sxS32  0.0
+  sx31   1.7/0.0
+  strip0 3.3/1.2
+  ferry0 3.3
+  ferry1 0.0
+  ferry2 0.0
+  raffinate9652.3
+  product15.0
+  pump0  0.0
+  add    5.2
+  oxacid01.0  (rate 0.71 t/d)
+  prec0  0.0/0.0
+  calc0  0.0/0.6
+  effl   6.8
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  28.5
+  slag   24.9
+  add0   5.2
+  alloy0 1.9
+  flake  6.6
+  mill0  2.5
+  green  0.7
+  sint0  1.4
+  sint1  0.0
+  blocks 0.7
+  mach0  0.0
+  scrap0 17.7
+  magnets597.6
+  sx     train 118.9 t REO | product 15.0 t @ 99.7 % | raffinate 4761.6 t | offspec recycled 220.5 t
+  raff   reflux returned 918.7 t | pile didymium 10.95 % (thresh 0.03)
+  z4     oxide 0.6 t @ 99.7 % | metal 28.5 t @ 99.7 % | slag REO 24.9 t | cake 0.0 t | effluent REE 6.83 t | oxacid burn 474.0 t | 3540 MWh
+  z5     magnets 597.6 t (1.42 t/d, 99.7 % REE) | scrap 17.7 t | recycled REE 68.5 t | Dy additive 4.80 t
+day 450.0
+  mine0  1955.1
+  acid0  0.0t 5c
+  truck0 100.0
+  crush0 150.0/132.5
+  belt0  30.0
+  flot0  150.0/139.3
+  tail0  79417.2
+  belt1  29.4
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  5006.0
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  12.9
+  sx1    0.0/0.0
+  sxL03  0.1
+  sxS03  9.8
+  sx2    0.0/0.0
+  sxL04  0.0
+  sxS04  9.9
+  sx3    0.0/0.0
+  sxL05  0.0
+  sxS05  3.3
+  sx4    0.0/0.0
+  sxL06  0.0
+  sxS06  3.3
+  sx5    0.2/0.3
+  sxL07  0.0
+  sxS07  6.7
+  sx6    0.0/0.0
+  sxL08  0.0
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  0.0
+  sxS09  3.4
+  sx8    0.1/0.4
+  sxL10  0.1
+  sxS10  17.1
+  sx9    0.0/0.0
+  sxL11  0.2
+  sxS11  17.3
+  sx10   0.3/0.5
+  sxL12  0.2
+  sxS12  45.5
+  sx11   0.0/0.0
+  sxL13  1.1
+  sxS13  3.3
+  sx12   0.0/0.0
+  sxL14  0.0
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  3.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  0.0
+  sxS16  0.0
+  sx15   0.2/0.3
+  sxL17  0.0
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  2.8
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  0.0
+  sxS19  0.0
+  sx18   0.2/0.3
+  sxL20  2.4
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  7.7
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  5.3
+  sxS22  0.0
+  sx21   0.5/0.3
+  sxL23  5.4
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  5.4
+  sxS24  0.0
+  sx23   0.5/0.2
+  sxL25  2.4
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  5.4
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  5.1
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  3.6
+  sxS28  0.0
+  sx27   0.5/0.2
+  sxL29  3.5
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  7.1
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  4.2
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  4.1
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.3
+  raffinate10175.4
+  product7.8
+  pump0  0.0
+  add    4.9
+  oxacid031.8  (rate 3.92 t/d)
+  prec0  1.5/10.4
+  calc0  3.0/6.6
+  effl   7.4
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  23.4
+  slag   26.4
+  add0   4.9
+  alloy0 1.9
+  flake  6.6
+  mill0  2.5
+  green  0.4
+  sint0  1.5
+  sint1  0.0
+  blocks 0.0
+  mach0  1.3
+  scrap0 21.3
+  magnets649.3
+  sx     train 31.6 t REO | product 7.8 t @ 99.7 % | raffinate 4870.5 t | offspec recycled 227.4 t
+  raff   reflux returned 1037.1 t | pile didymium 11.08 % (thresh 0.03)
+  z4     oxide 6.6 t @ 99.7 % | metal 23.4 t @ 99.7 % | slag REO 26.4 t | cake 10.4 t | effluent REE 7.44 t | oxacid burn 518.2 t | 3752 MWh
+  z5     magnets 649.3 t (1.44 t/d, 99.7 % REE) | scrap 21.3 t | recycled REE 73.8 t | Dy additive 5.11 t
+day 480.0
+  mine0  518.9
+  acid0  20.0t 2c
+  truck0 100.0
+  crush0 150.0/68.2
+  belt0  25.0
+  flot0  150.0/127.0
+  tail0  82844.3
+  belt1  26.3
+  pipe0  26.2
+  dig0   40.0/0.0  acid 60.0
+  tail1  5237.9
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  134.6
+  sx1    0.0/0.0
+  sxL03  3.2
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  2.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  3.5
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  3.3
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  5.6
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  3.6
+  sxS08  0.0
+  sx7    0.4/0.9
+  sxL09  1.8
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  4.1
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  5.8
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.3
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  4.7
+  sxS13  0.0
+  sx12   1.2/1.4
+  sxL14  4.9
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  9.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.3
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  3.4
+  sxS17  0.0
+  sx16   1.2/1.2
+  sxL18  3.0
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  8.8
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  3.4
+  sxS20  0.0
+  sx19   1.3/1.3
+  sxL21  7.6
+  sxS21  0.0
+  sx20   0.6/0.0
+  sxL22  6.0
+  sxS22  0.0
+  sx21   1.5/0.0
+  sxL23  8.3
+  sxS23  0.0
+  sx22   1.7/1.4
+  sxL24  8.7
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  5.6
+  sxS25  0.0
+  sx24   2.0/1.3
+  sxL26  8.1
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  8.4
+  sxS27  0.0
+  sx26   2.1/0.0
+  sxL28  3.1
+  sxS28  0.0
+  sx27   2.1/1.1
+  sxL29  8.9
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  5.0
+  sxS30  0.0
+  sx29   2.0/0.8
+  sxL31  5.1
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.2
+  sxS32  0.0
+  sx31   1.7/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.3
+  raffinate10636.3
+  product0.2
+  pump0  0.0
+  add    4.6
+  oxacid032.8  (rate 1.30 t/d)
+  prec0  0.0/2.6
+  calc0  3.0/0.0
+  effl   7.8
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  25.0
+  slag   28.3
+  add0   4.6
+  alloy0 1.9  DOWN
+  flake  5.8
+  mill0  2.5
+  green  0.7
+  sint0  0.7
+  sint1  1.4
+  blocks 0.0
+  mach0  1.5
+  scrap0 11.5
+  magnets698.5
+  sx     train 121.4 t REO | product 0.2 t @ 99.7 % | raffinate 5003.0 t | offspec recycled 248.5 t
+  raff   reflux returned 1141.1 t | pile didymium 10.83 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 25.0 t @ 99.7 % | slag REO 28.3 t | cake 2.6 t | effluent REE 7.83 t | oxacid burn 542.2 t | 4030 MWh
+  z5     magnets 698.5 t (1.46 t/d, 99.7 % REE) | scrap 11.5 t | recycled REE 82.8 t | Dy additive 5.41 t
+day 510.0
+  mine0  0.0
+  acid0  0.0t 3c
+  truck0 0.0
+  crush0 87.7/114.8
+  belt0  29.0
+  flot0  150.0/100.5
+  tail0  88548.6
+  belt1  29.5
+  pipe0  0.0
+  dig0   40.0/0.0  acid 15.5
+  tail1  5617.5
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  98.3
+  sx1    0.0/0.0
+  sxL03  8.1
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  6.8
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  7.0
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  7.4
+  sxS06  0.0
+  sx5    0.2/0.0
+  sxL07  7.2
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.6
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.2
+  sxS09  0.0
+  sx8    0.2/0.0
+  sxL10  9.0
+  sxS10  0.0
+  sx9    0.2/0.0
+  sxL11  9.0
+  sxS11  8.2
+  sx10   0.5/1.1  DOWN
+  sxL12  0.1
+  sxS12  37.8
+  sx11   0.0/0.0
+  sxL13  4.6
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  8.9
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  5.4
+  sxS15  0.0
+  sx14   2.7/1.7
+  sxL16  5.9
+  sxS16  0.0
+  sx15   2.6/1.6
+  sxL17  2.4
+  sxS17  0.0
+  sx16   2.4/1.5
+  sxL18  8.4
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  5.8
+  sxS19  0.0
+  sx18   2.0/1.5
+  sxL20  6.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  7.5
+  sxS21  0.0
+  sx20   1.9/0.0
+  sxL22  5.9
+  sxS22  0.0
+  sx21   1.9/1.4
+  sxL23  8.7
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  5.7
+  sxS24  0.0
+  sx23   1.9/1.3
+  sxL25  8.7
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  8.8
+  sxS26  0.0
+  sx25   1.8/0.0
+  sxL27  5.9
+  sxS27  0.0
+  sx26   1.7/1.1
+  sxL28  7.9
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  8.9
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  8.7
+  sxS30  0.0
+  sx29   1.6/0.9
+  sxL31  5.7
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.9
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.0
+  raffinate11293.6
+  product7.3
+  pump0  0.0
+  add    4.4
+  oxacid02.8  (rate 0.52 t/d)
+  prec0  1.5/8.8  busy
+  calc0  3.0/3.4
+  effl   8.2
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  14.7
+  slag   29.4
+  add0   4.4
+  alloy0 1.9
+  flake  6.1
+  mill0  2.5
+  green  0.7
+  sint0  1.4
+  sint1  0.7
+  blocks 1.5
+  mach0  1.3
+  scrap0 2.8
+  magnets749.0
+  sx     train 161.6 t REO | product 7.3 t @ 99.7 % | raffinate 5321.9 t | offspec recycled 269.6 t
+  raff   reflux returned 1221.5 t | pile didymium 10.79 % (thresh 0.03)
+  z4     oxide 3.4 t @ 99.6 % | metal 14.7 t @ 99.7 % | slag REO 29.4 t | cake 8.8 t | effluent REE 8.19 t | oxacid burn 572.2 t | 4181 MWh
+  z5     magnets 749.0 t (1.47 t/d, 99.7 % REE) | scrap 2.8 t | recycled REE 91.7 t | Dy additive 5.65 t
+day 540.0
+  mine0  93.8
+  acid0  0.0t 4c
+  truck0 100.0
+  crush0 150.0/63.6
+  belt0  26.9
+  flot0  150.0/135.2
+  tail0  96705.3
+  belt1  25.2
+  pipe0  0.0
+  dig0   40.0/11.2  acid 57.4
+  tail1  6159.2
+  belt2  26.2
+  sxL01  3.0
+  sxS01  43.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  0.0
+  sx1    0.0/0.5
+  sxL03  2.3
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  6.5
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  3.4
+  sxS05  0.0
+  sx4    0.3/0.6
+  sxL06  3.3
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  3.7
+  sxS07  0.0
+  sx6    0.3/0.7
+  sxL08  3.5
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  6.8
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  3.3
+  sxS10  0.0
+  sx9    0.4/0.9
+  sxL11  3.1
+  sxS11  0.0
+  sx10   0.6/0.0
+  sxL12  9.0
+  sxS12  70.4
+  sx11   0.1/0.0
+  sxL13  9.0
+  sxS13  0.0
+  sx12   2.1/0.0
+  sxL14  6.0
+  sxS14  0.0
+  sx13   1.6/1.3
+  sxL15  9.0
+  sxS15  0.0
+  sx14   1.5/1.3
+  sxL16  9.0
+  sxS16  0.0
+  sx15   1.5/0.0
+  sxL17  9.0
+  sxS17  0.0
+  sx16   1.5/1.3
+  sxL18  9.0
+  sxS18  4.3
+  sx17   0.0/0.0
+  sxL19  9.0
+  sxS19  0.0
+  sx18   1.5/0.0
+  sxL20  9.0
+  sxS20  4.4
+  sx19   1.7/1.4
+  sxL21  9.0
+  sxS21  4.4
+  sx20   1.8/0.0
+  sxL22  9.0
+  sxS22  13.0
+  sx21   1.4/0.0
+  sxL23  9.0
+  sxS23  0.0
+  sx22   1.8/1.3
+  sxL24  8.9
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  9.0
+  sxS25  0.0
+  sx24   1.8/0.0
+  sxL26  9.0
+  sxS26  0.0
+  sx25   1.8/0.0
+  sxL27  7.5
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  7.5
+  sxS28  0.0
+  sx27   1.7/0.0
+  sxL29  7.1
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  9.0
+  sxS30  0.0
+  sx29   1.7/0.0
+  sxL31  6.0
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  8.5
+  sxS32  0.0
+  sx31   1.5/0.0
+  strip0 3.3/1.5
+  ferry0 3.3
+  ferry1 0.0
+  ferry2 0.0
+  raffinate12116.8
+  product15.0
+  pump0  0.0
+  add    4.0
+  oxacid036.5  (rate 3.72 t/d)
+  prec0  1.5/8.8  busy
+  calc0  3.0/0.0
+  effl   8.7
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  19.7
+  slag   31.7
+  add0   4.0
+  alloy0 1.9
+  flake  6.7
+  mill0  2.5
+  green  0.7
+  sint0  1.4
+  sint1  0.0
+  blocks 0.7
+  mach0  1.5
+  scrap0 2.2
+  magnets800.4
+  sx     train 173.2 t REO | product 15.0 t @ 99.6 % | raffinate 5800.9 t | offspec recycled 269.6 t
+  raff   reflux returned 1261.6 t | pile didymium 10.79 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 19.7 t @ 99.6 % | slag REO 31.7 t | cake 8.8 t | effluent REE 8.73 t | oxacid burn 613.5 t | 4507 MWh
+  z5     magnets 800.4 t (1.48 t/d, 99.7 % REE) | scrap 2.2 t | recycled REE 98.2 t | Dy additive 5.97 t
+day 570.0
+  mine0  251.2
+  acid0  45.0t 3c
+  truck0 100.0
+  crush0 150.0/123.7
+  belt0  27.3
+  flot0  150.0/105.8
+  tail0  104278.7
+  belt1  25.0
+  pipe0  25.0
+  dig0   40.0/5.6  acid 16.3
+  tail1  6700.5
+  belt2  15.0
+  sxL01  3.0
+  sxS01  144.9
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  7.4
+  sx1    0.0/0.0
+  sxL03  0.0
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  3.8
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  3.9
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  6.1
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  7.1
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  4.1
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  4.3
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  7.5
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  6.7
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  6.5
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  8.3
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  6.0
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.0
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.0
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  6.0
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  6.0
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  6.0
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  6.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  6.0
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  6.0
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  6.0
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  6.0
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  6.0
+  sxS25  0.0
+  sx24   1.8/0.0
+  sxL26  6.0
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  6.0
+  sxS27  0.0
+  sx26   1.7/0.0
+  sxL28  6.0
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  9.0
+  sxS29  0.0
+  sx28   1.7/0.0
+  sxL30  9.0
+  sxS30  0.0
+  sx29   1.7/0.0
+  sxL31  6.0
+  sxS31  0.0
+  sx30   1.8/0.0
+  sxL32  6.0
+  sxS32  0.0
+  sx31   1.8/0.0
+  strip0 3.4/1.5
+  ferry0 3.4
+  ferry1 0.0
+  ferry2 0.0
+  raffinate13140.9
+  product15.0
+  pump0  0.0
+  add    3.6
+  oxacid00.0  (rate 0.72 t/d)
+  prec0  0.0/0.0
+  calc0  0.0/0.7
+  effl   9.3
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  23.8
+  slag   34.0
+  add0   3.6
+  alloy0 1.9
+  flake  6.6
+  mill0  2.5
+  green  0.8
+  sint0  0.8
+  sint1  1.5
+  blocks 0.0
+  mach0  1.4
+  scrap0 7.4
+  magnets852.5
+  sx     train 132.0 t REO | product 15.0 t @ 99.7 % | raffinate 6409.7 t | offspec recycled 292.9 t
+  raff   reflux returned 1309.9 t | pile didymium 11.06 % (thresh 0.03)
+  z4     oxide 0.7 t @ 99.7 % | metal 23.8 t @ 99.6 % | slag REO 34.0 t | cake 0.0 t | effluent REE 9.32 t | oxacid burn 650.0 t | 4830 MWh
+  z5     magnets 852.5 t (1.50 t/d, 99.7 % REE) | scrap 7.4 t | recycled REE 102.9 t | Dy additive 6.35 t
+day 600.0
+  mine0  1944.8
+  acid0  0.0t 5c
+  truck0 100.0
+  crush0 150.0/128.4
+  belt0  27.3
+  flot0  150.0/143.8
+  tail0  105348.0
+  belt1  26.6
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  6760.6
+  belt2  0.0
+  sxL01  3.0
+  sxS01  119.2
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  0.0
+  sx1    0.0/0.0
+  sxL03  6.4
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  4.8
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.4
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  6.3
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  6.2
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  6.2
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.1
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.4
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  7.4
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  8.0
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  3.3
+  sxS13  0.0
+  sx12   0.7/0.4
+  sxL14  8.4
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.3
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  3.4
+  sxS16  0.0
+  sx15   0.6/0.5
+  sxL17  3.7
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  5.8
+  sxS18  0.0
+  sx17   0.6/0.4
+  sxL19  5.5
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  7.6
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  2.9
+  sxS21  0.0
+  sx20   0.7/0.4
+  sxL22  3.6
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  8.9
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  5.3
+  sxS24  0.0
+  sx23   0.6/0.3
+  sxL25  5.6
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  8.8
+  sxS26  0.0
+  sx25   0.6/0.3
+  sxL27  6.4
+  sxS27  0.0
+  sx26   0.6/0.0
+  sxL28  8.1
+  sxS28  3.2
+  sx27   0.5/0.0
+  sxL29  3.6
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  7.2
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  6.4
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  6.9
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 3.2/1.5
+  ferry0 3.2
+  ferry1 0.0
+  ferry2 0.0
+  raffinate13550.9
+  product15.0
+  pump0  0.0
+  add    3.3
+  oxacid033.9  (rate 4.00 t/d)
+  prec0  1.5/8.4
+  calc0  3.0/1.7
+  effl   9.9
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  23.4
+  slag   35.8
+  add0   3.3
+  alloy0 1.9
+  flake  7.7
+  mill0  2.5
+  green  0.7
+  sint0  0.0
+  sint1  0.0
+  blocks 2.1
+  mach0  1.5
+  scrap0 17.4
+  magnets901.3
+  sx     train 44.5 t REO | product 15.0 t @ 99.7 % | raffinate 6547.6 t | offspec recycled 300.9 t
+  raff   reflux returned 1425.7 t | pile didymium 11.13 % (thresh 0.03)
+  z4     oxide 1.7 t @ 99.7 % | metal 23.4 t @ 99.7 % | slag REO 35.8 t | cake 8.4 t | effluent REE 9.89 t | oxacid burn 691.1 t | 5084 MWh
+  z5     magnets 901.3 t (1.50 t/d, 99.7 % REE) | scrap 17.4 t | recycled REE 105.9 t | Dy additive 6.66 t
+day 630.0
+  mine0  542.3
+  acid0  0.0t 2c
+  truck0 50.0
+  crush0 150.0/62.4
+  belt0  27.9
+  flot0  150.0/133.4
+  tail0  109622.7
+  belt1  26.8
+  pipe0  0.0
+  dig0   40.0/0.0  acid 25.1
+  tail1  7011.6
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  73.2
+  sx1    0.0/0.0
+  sxL03  0.0
+  sxS03  3.7
+  sx2    0.0/0.0
+  sxL04  0.0
+  sxS04  0.0
+  sx3    0.1/0.8
+  sxL05  0.2
+  sxS05  7.7
+  sx4    0.0/0.0
+  sxL06  0.1
+  sxS06  3.9
+  sx5    0.4/0.9
+  sxL07  0.0
+  sxS07  7.8
+  sx6    0.0/0.0
+  sxL08  0.0
+  sxS08  7.8
+  sx7    0.0/0.0
+  sxL09  0.0
+  sxS09  11.9
+  sx8    0.0/0.0
+  sxL10  0.1
+  sxS10  4.0
+  sx9    0.0/0.0
+  sxL11  0.1
+  sxS11  8.4
+  sx10   0.7/1.2
+  sxL12  0.0
+  sxS12  18.1
+  sx11   0.0/0.0
+  sxL13  8.4
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  8.9
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  8.3
+  sxS15  0.0
+  sx14   2.2/1.4
+  sxL16  6.0
+  sxS16  4.3
+  sx15   1.7/0.0
+  sxL17  6.0
+  sxS17  0.0
+  sx16   1.8/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   1.8/0.0
+  sxL19  8.9
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  9.0
+  sxS20  4.1
+  sx19   1.8/0.0
+  sxL21  5.1
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  8.8
+  sxS22  0.0
+  sx21   1.5/0.0
+  sxL23  3.0
+  sxS23  0.0
+  sx22   1.3/0.9
+  sxL24  7.6
+  sxS24  0.0
+  sx23   1.3/0.0
+  sxL25  7.9
+  sxS25  0.0
+  sx24   0.0/0.0
+  sxL26  8.9
+  sxS26  0.0
+  sx25   1.3/0.9
+  sxL27  6.0
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  6.8
+  sxS28  0.0
+  sx27   1.4/0.0
+  sxL29  7.7
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  9.0
+  sxS30  3.7
+  sx29   1.5/0.0
+  sxL31  5.3
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  7.3
+  sxS32  0.0
+  sx31   1.6/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.4
+  raffinate14144.4
+  product3.3
+  pump0  0.0
+  add    2.9
+  oxacid015.3  (rate 0.98 t/d)
+  prec0  1.5/4.8
+  calc0  3.0/5.2
+  effl   10.5
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  27.3
+  slag   37.9
+  add0   2.9
+  alloy0 1.9
+  flake  7.7
+  mill0  2.5
+  green  0.4
+  sint0  0.0
+  sint1  0.0
+  blocks 0.7
+  mach0  2.0
+  scrap0 17.0
+  magnets954.4
+  sx     train 142.9 t REO | product 3.3 t @ 99.6 % | raffinate 6695.5 t | offspec recycled 334.4 t
+  raff   reflux returned 1527.6 t | pile didymium 10.83 % (thresh 0.03)
+  z4     oxide 5.2 t @ 99.6 % | metal 27.3 t @ 99.6 % | slag REO 37.9 t | cake 4.8 t | effluent REE 10.45 t | oxacid burn 734.7 t | 5404 MWh
+  z5     magnets 954.4 t (1.51 t/d, 99.7 % REE) | scrap 17.0 t | recycled REE 112.5 t | Dy additive 7.10 t
+day 660.0
+  mine0  0.0
+  acid0  140.0t 4c
+  truck0 93.4
+  crush0 0.0/0.0
+  belt0  0.0
+  flot0  0.0/136.4
+  tail0  117156.7
+  belt1  26.4
+  pipe0  28.4
+  dig0   40.0/0.0  acid 60.0
+  tail1  7507.8
+  belt2  15.7
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.2
+  sxS02  98.3
+  sx1    0.0/0.0
+  sxL03  4.1
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  7.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  6.5
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  6.4
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  7.1
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  7.8
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  8.0
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.3
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  7.2
+  sxS11  4.5
+  sx10   0.4/0.0
+  sxL12  9.0
+  sxS12  34.7
+  sx11   1.2/0.0
+  sxL13  9.0
+  sxS13  10.0
+  sx12   2.4/0.0
+  sxL14  9.0
+  sxS14  0.0
+  sx13   2.5/0.0
+  sxL15  9.0
+  sxS15  0.0
+  sx14   2.5/0.0
+  sxL16  9.0
+  sxS16  4.8
+  sx15   1.9/0.0
+  sxL17  9.0
+  sxS17  4.8
+  sx16   2.0/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   2.0/0.0
+  sxL19  9.0
+  sxS19  0.0
+  sx18   2.0/0.0
+  sxL20  9.0
+  sxS20  0.0
+  sx19   1.9/0.0
+  sxL21  9.0
+  sxS21  0.0
+  sx20   1.8/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   1.7/0.0
+  sxL23  9.0
+  sxS23  0.0
+  sx22   1.4/0.0
+  sxL24  9.0
+  sxS24  0.0
+  sx23   1.7/0.0
+  sxL25  9.0
+  sxS25  0.0
+  sx24   1.3/0.0
+  sxL26  9.0
+  sxS26  17.9
+  sx25   1.8/1.5  DOWN
+  sxL27  0.0
+  sxS27  4.4
+  sx26   0.0/0.0
+  sxL28  2.8
+  sxS28  0.0
+  sx27   1.9/1.3
+  sxL29  4.7
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  8.7
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.5
+  sxS31  0.0
+  sx30   2.1/0.7
+  sxL32  8.0
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0
+  ferry0 0.0
+  ferry1 3.0
+  ferry2 0.0
+  raffinate14902.9
+  product1.8
+  pump0  0.0
+  add    2.4
+  oxacid048.0  (rate 2.93 t/d)
+  prec0  1.5/0.0
+  calc0  0.0/0.0
+  effl   10.7
+  red0   1.7
+  red1   1.5
+  red2   0.0
+  ingot  20.2
+  slag   39.2
+  add0   2.4
+  alloy0 1.9
+  flake  5.1
+  mill0  2.5
+  green  0.8
+  sint0  1.5
+  sint1  0.8
+  blocks 1.4
+  mach0  1.4
+  scrap0 11.1
+  magnets1005.7
+  sx     train 201.9 t REO | product 1.8 t @ 99.5 % | raffinate 7132.3 t | offspec recycled 386.5 t
+  raff   reflux returned 1580.4 t | pile didymium 10.83 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 20.2 t @ 99.6 % | slag REO 39.2 t | cake 0.0 t | effluent REE 10.73 t | oxacid burn 752.0 t | 5593 MWh
+  z5     magnets 1005.7 t (1.52 t/d, 99.7 % REE) | scrap 11.1 t | recycled REE 120.9 t | Dy additive 7.57 t
+day 690.0
+  mine0  0.0
+  acid0  290.0t 4c
+  truck0 0.0
+  crush0 0.0/6.6
+  belt0  25.0
+  flot0  139.7/127.1
+  tail0  124940.6
+  belt1  26.5
+  pipe0  26.9
+  dig0   40.0/0.0  acid 60.0
+  tail1  8006.4
+  belt2  8.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  82.9
+  sx1    0.0/0.0
+  sxL03  0.0
+  sxS03  7.4
+  sx2    0.0/0.0
+  sxL04  0.0
+  sxS04  7.5
+  sx3    0.0/0.0
+  sxL05  0.0
+  sxS05  7.6
+  sx4    0.0/0.0
+  sxL06  0.0
+  sxS06  7.7
+  sx5    0.0/0.0
+  sxL07  0.0
+  sxS07  7.8
+  sx6    0.0/0.0
+  sxL08  0.0
+  sxS08  12.0
+  sx7    0.0/0.0
+  sxL09  0.0
+  sxS09  12.2
+  sx8    0.0/0.0
+  sxL10  0.0
+  sxS10  0.0
+  sx9    0.4/1.2
+  sxL11  3.7
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  8.8
+  sxS12  14.7
+  sx11   0.3/0.0
+  sxL13  9.0
+  sxS13  0.0
+  sx12   2.4/0.0
+  sxL14  9.0
+  sxS14  0.0
+  sx13   2.1/1.9
+  sxL15  9.0
+  sxS15  0.0
+  sx14   2.4/0.0
+  sxL16  6.0
+  sxS16  0.0
+  sx15   2.5/0.0
+  sxL17  7.9
+  sxS17  0.0
+  sx16   2.5/0.0
+  sxL18  9.0
+  sxS18  0.0
+  sx17   2.5/0.0
+  sxL19  9.0
+  sxS19  0.0
+  sx18   2.5/1.9
+  sxL20  6.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  8.8
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.6/1.9
+  sxL23  8.9
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  9.0
+  sxS24  0.0
+  sx23   2.6/0.0
+  sxL25  6.0
+  sxS25  0.0
+  sx24   2.6/0.0
+  sxL26  6.0
+  sxS26  0.0
+  sx25   0.0/0.0
+  sxL27  3.0
+  sxS27  0.0
+  sx26   2.5/1.6
+  sxL28  8.9
+  sxS28  0.0
+  sx27   0.0/0.0
+  sxL29  8.9
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  9.0
+  sxS30  0.0
+  sx29   1.8/0.0
+  sxL31  9.0
+  sxS31  0.0
+  sx30   2.2/0.8
+  sxL32  6.0
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 0.0
+  ferry2 0.0
+  raffinate15695.0
+  product0.6
+  pump0  1.6
+  add    2.2
+  oxacid04.7  (rate 0.28 t/d)
+  prec0  0.0/3.6
+  calc0  3.0/0.0
+  effl   11.4
+  red0   1.7
+  red1   1.7
+  red2   1.7
+  ingot  23.3
+  slag   41.5
+  add0   2.2
+  alloy0 1.9
+  flake  7.6
+  mill0  2.5
+  green  0.4
+  sint0  1.5
+  sint1  0.0
+  blocks 0.0
+  mach0  1.3
+  scrap0 4.2
+  magnets1058.4
+  sx     train 206.2 t REO | product 0.6 t @ 99.6 % | raffinate 7626.2 t | offspec recycled 393.0 t
+  raff   reflux returned 1612.4 t | pile didymium 11.15 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 23.3 t @ 99.6 % | slag REO 41.5 t | cake 3.6 t | effluent REE 11.39 t | oxacid burn 795.3 t | 5904 MWh
+  z5     magnets 1058.4 t (1.53 t/d, 99.7 % REE) | scrap 4.2 t | recycled REE 129.3 t | Dy additive 7.82 t
+day 720.0
+  mine0  13.7
+  acid0  60.0t 3c
+  truck0 68.2
+  crush0 150.0/112.4
+  belt0  29.0
+  flot0  150.0/133.9
+  tail0  133077.7
+  belt1  25.7
+  pipe0  26.1
+  dig0   40.0/0.0  acid 60.0
+  tail1  8534.0
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  152.8
+  sx1    0.0/0.0
+  sxL03  6.1
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  6.0
+  sxS04  0.0
+  sx3    0.0/0.0
+  sxL05  4.3
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  3.9
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  0.7
+  sxS07  0.0
+  sx6    0.5/0.9
+  sxL08  0.7
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  6.8
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  6.1
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  8.7
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.4
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.5
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  8.9
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  6.0
+  sxS15  0.0
+  sx14   2.5/1.8
+  sxL16  9.0
+  sxS16  0.0
+  sx15   0.0/0.0
+  sxL17  9.0
+  sxS17  0.0
+  sx16   2.2/0.0
+  sxL18  3.0
+  sxS18  0.0
+  sx17   2.2/1.9
+  sxL19  7.5
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  9.0
+  sxS20  0.0
+  sx19   2.4/0.0
+  sxL21  9.0
+  sxS21  0.0
+  sx20   2.5/0.0
+  sxL22  9.0
+  sxS22  0.0
+  sx21   2.5/1.8
+  sxL23  8.9
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  8.9
+  sxS24  0.0
+  sx23   0.0/0.0
+  sxL25  8.9
+  sxS25  0.0
+  sx24   2.4/0.0
+  sxL26  3.0
+  sxS26  0.0
+  sx25   2.4/1.7
+  sxL27  7.8
+  sxS27  0.0
+  sx26   2.4/0.0
+  sxL28  9.0
+  sxS28  0.0
+  sx27   2.4/0.0
+  sxL29  8.7
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  8.6
+  sxS30  0.0
+  sx29   0.0/0.0
+  sxL31  8.4
+  sxS31  0.0
+  sx30   2.3/0.8
+  sxL32  4.8
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 0.0
+  ferry2 0.0
+  raffinate16407.7
+  product1.2
+  pump0  1.6
+  add    2.0
+  oxacid043.8  (rate 3.98 t/d)
+  prec0  0.0/0.0
+  calc0  0.0/0.0
+  effl   11.5
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  11.1
+  slag   42.4
+  add0   2.0
+  alloy0 1.9
+  flake  7.5
+  mill0  2.5
+  green  0.7
+  sint0  0.0
+  sint1  0.0
+  blocks 0.1
+  mach0  2.0
+  scrap0 0.3
+  magnets1110.6
+  sx     train 191.3 t REO | product 1.2 t @ 99.6 % | raffinate 8196.4 t | offspec recycled 418.1 t
+  raff   reflux returned 1694.9 t | pile didymium 11.47 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 11.1 t @ 99.6 % | slag REO 42.4 t | cake 0.0 t | effluent REE 11.51 t | oxacid burn 806.2 t | 6031 MWh
+  z5     magnets 1110.6 t (1.54 t/d, 99.7 % REE) | scrap 0.3 t | recycled REE 137.3 t | Dy additive 7.99 t
+done at day 730.0
+day 730.0
+  mine0  395.3
+  acid0  0.0t 5c
+  truck0 100.0
+  crush0 150.0/55.3
+  belt0  29.0
+  flot0  150.0/149.3
+  tail0  134142.3
+  belt1  26.4
+  pipe0  0.0
+  dig0   0.0/0.0  acid 0.0
+  tail1  8615.1
+  belt2  0.0
+  sxL01  3.0
+  sxS01  0.0
+  sx0    0.0/0.0
+  sxL02  0.0
+  sxS02  155.9
+  sx1    0.0/0.0
+  sxL03  4.3
+  sxS03  0.0
+  sx2    0.0/0.0
+  sxL04  5.3
+  sxS04  0.0
+  sx3    0.3/0.8
+  sxL05  5.8
+  sxS05  0.0
+  sx4    0.0/0.0
+  sxL06  5.1
+  sxS06  0.0
+  sx5    0.0/0.0
+  sxL07  4.7
+  sxS07  0.0
+  sx6    0.0/0.0
+  sxL08  4.7
+  sxS08  0.0
+  sx7    0.0/0.0
+  sxL09  7.9
+  sxS09  0.0
+  sx8    0.0/0.0
+  sxL10  7.5
+  sxS10  0.0
+  sx9    0.0/0.0
+  sxL11  7.8
+  sxS11  0.0
+  sx10   0.0/0.0
+  sxL12  7.8
+  sxS12  0.0
+  sx11   0.0/0.0
+  sxL13  6.7
+  sxS13  0.0
+  sx12   0.0/0.0
+  sxL14  6.5
+  sxS14  0.0
+  sx13   0.0/0.0
+  sxL15  8.7
+  sxS15  0.0
+  sx14   0.0/0.0
+  sxL16  6.7
+  sxS16  0.0
+  sx15   1.3/0.0
+  sxL17  8.1
+  sxS17  0.0
+  sx16   0.0/0.0
+  sxL18  6.6
+  sxS18  0.0
+  sx17   0.0/0.0
+  sxL19  8.4
+  sxS19  0.0
+  sx18   0.0/0.0
+  sxL20  9.0
+  sxS20  0.0
+  sx19   0.0/0.0
+  sxL21  6.1
+  sxS21  0.0
+  sx20   0.0/0.0
+  sxL22  6.1
+  sxS22  0.0
+  sx21   0.0/0.0
+  sxL23  6.1
+  sxS23  0.0
+  sx22   0.0/0.0
+  sxL24  8.8
+  sxS24  0.0
+  sx23   2.2/1.7
+  sxL25  5.5
+  sxS25  0.0
+  sx24   2.3/1.7
+  sxL26  5.1
+  sxS26  0.0
+  sx25   2.4/1.6
+  sxL27  5.9
+  sxS27  0.0
+  sx26   0.0/0.0
+  sxL28  8.1
+  sxS28  0.0
+  sx27   2.4/0.0
+  sxL29  8.2
+  sxS29  0.0
+  sx28   0.0/0.0
+  sxL30  7.7
+  sxS30  4.1
+  sx29   2.3/0.0
+  sxL31  4.1
+  sxS31  0.0
+  sx30   0.0/0.0
+  sxL32  5.3
+  sxS32  0.0
+  sx31   0.0/0.0
+  strip0 0.0/0.0  offspec
+  ferry0 0.0
+  ferry1 0.0
+  ferry2 0.0
+  raffinate16573.6
+  product0.2
+  pump0  1.6
+  add    2.0
+  oxacid039.3  (rate 0.28 t/d)
+  prec0  1.5/0.0
+  calc0  0.0/0.0
+  effl   11.5
+  red0   0.0
+  red1   0.0
+  red2   0.0
+  ingot  5.3
+  slag   42.5
+  add0   2.0
+  alloy0 1.9
+  flake  7.9
+  mill0  2.5
+  green  0.4
+  sint0  1.5
+  sint1  0.0
+  blocks 0.0
+  mach0  1.2
+  scrap0 0.4
+  magnets1126.7
+  sx     train 141.9 t REO | product 0.2 t @ 99.6 % | raffinate 8328.9 t | offspec recycled 426.4 t
+  raff   reflux returned 1728.8 t | pile didymium 11.53 % (thresh 0.03)
+  z4     oxide 0.0 t @ 0.0 % | metal 5.3 t @ 99.6 % | slag REO 42.5 t | cake 0.0 t | effluent REE 11.52 t | oxacid burn 810.7 t | 6048 MWh
+  z5     magnets 1126.7 t (1.54 t/d, 99.7 % REE) | scrap 0.4 t | recycled REE 139.3 t | Dy additive 8.02 t
++----------------------------------------------------------+
+| FACILITY Crusher                                         |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 1471                               |
+|  Average utilization = 0.772213                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Flotation                                       |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 1172                               |
+|  Average utilization = 0.96778                           |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Acid digest                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 495                                |
+|  Average utilization = 0.631083                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX strip                                        |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 2825                               |
+|  Average utilization = 0.607528                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| STORE SX loaded-organic buffer [slugs]                   |
++----------------------------------------------------------+
+|  Capacity = 2  (0 used, 2 free)                          |
+|  Time interval = 0 - 730                                 |
+|  Number of Enter operations = 2825                       |
+|  Minimal used capacity = 0                               |
+|  Maximal used capacity = 2                               |
+|  Average used capacity = 0.812826                        |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| STORE SX barren-organic bank [slugs]                     |
++----------------------------------------------------------+
+|  Capacity = 2  (0 used, 2 free)                          |
+|  Time interval = 0 - 730                                 |
+|  Number of Enter operations = 2825                       |
+|  Minimal used capacity = 0                               |
+|  Maximal used capacity = 2                               |
+|  Average used capacity = 0.276373                        |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| STATISTIC ROM pad level [t]                              |
++----------------------------------------------------------+
+|  Min = 0                       Max = 1993.6              |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 449.068                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Truck box level [t]                            |
++----------------------------------------------------------+
+|  Min = 0                       Max = 100                 |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 55.3021                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Crusher feed bin [t]                           |
++----------------------------------------------------------+
+|  Min = 0                       Max = 150                 |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 91.8004                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Crusher surge stock [t]                        |
++----------------------------------------------------------+
+|  Min = 0                       Max = 199.313             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 92.1793                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Flotation feed tank [t]                        |
++----------------------------------------------------------+
+|  Min = 0                       Max = 150                 |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 126.478                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Concentrate store Q_CONC [t]                   |
++----------------------------------------------------------+
+|  Min = 0                       Max = 150                 |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 122.088                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Digest feed storage [t]                        |
++----------------------------------------------------------+
+|  Min = 0                       Max = 80                  |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 79.4688                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC PLS tank [t REO]                               |
++----------------------------------------------------------+
+|  Min = 0                       Max = 28.4602             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 1.89994                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Digest acid day tank [t]                       |
++----------------------------------------------------------+
+|  Min = -3.55271e-15            Max = 60                  |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 31.883                                  |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Chemical tank farm [t]                         |
++----------------------------------------------------------+
+|  Min = 0                       Max = 400                 |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 63.4384                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC All belt/pipe cells, in transit [t]            |
++----------------------------------------------------------+
+|  Min = 0                       Max = 112.364             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 67.8609                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC SX train REO inventory [t]                     |
++----------------------------------------------------------+
+|  Min = 0                       Max = 238.626             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 134.025                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Product store [t REO]                          |
++----------------------------------------------------------+
+|  Min = 0                       Max = 15                  |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 7.70067                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Raffinate store [t REO]                        |
++----------------------------------------------------------+
+|  Min = 0                       Max = 8328.88             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 3950.29                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC SX stages DOWN [#]                             |
++----------------------------------------------------------+
+|  Min = 0                       Max = 3                   |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 0.176712                                |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Oxalic-acid silo [t]                           |
++----------------------------------------------------------+
+|  Min = 0                       Max = 54.3594             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 24.932                                  |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Oxalate cake store [t]                         |
++----------------------------------------------------------+
+|  Min = 0                       Max = 11.9336             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 5.76717                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Didymium oxide store [t]                       |
++----------------------------------------------------------+
+|  Min = 0                       Max = 19.964              |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 4.44332                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Didymium metal store [t]                       |
++----------------------------------------------------------+
+|  Min = 0                       Max = 29.9069             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 16.1014                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Reduction furnaces DOWN [#]                    |
++----------------------------------------------------------+
+|  Min = 0                       Max = 1                   |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 0.0479452                               |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Alloy flake store [t]                          |
++----------------------------------------------------------+
+|  Min = 0                       Max = 7.96014             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 5.47041                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Green compact store [t]                        |
++----------------------------------------------------------+
+|  Min = 0                       Max = 2.55833             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 0.616599                                |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Sintered blocks store [t]                      |
++----------------------------------------------------------+
+|  Min = 0                       Max = 3.01512             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 0.605706                                |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Finished magnets store [t]                     |
++----------------------------------------------------------+
+|  Min = 0                       Max = 1126.75             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 509.058                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Scrap store [t]                                |
++----------------------------------------------------------+
+|  Min = 0                       Max = 35.5231             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 9.70762                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Dy additive stock [t]                          |
++----------------------------------------------------------+
+|  Min = 0                       Max = 6.93915             |
+|  Time = 0 - 730                                          |
+|  Number of records = 731                                 |
+|  Average value = 4.15565                                 |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC SX strip batch size [t REO]                    |
++----------------------------------------------------------+
+|  Min = 0                       Max = 0.543729            |
+|  Number of records = 2825                                |
+|  Average value = 0.300522                                |
+|  Standard deviation = 0.0995735                          |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC SX strip batch purity (Pr+Nd+Dy)/REO           |
++----------------------------------------------------------+
+|  Min = 0.955666                Max = 1                   |
+|  Number of records = 2825                                |
+|  Average value = 0.992788                                |
+|  Standard deviation = 0.00652893                         |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| HISTOGRAM SX batch purity histogram                      |
++----------------------------------------------------------+
+| STATISTIC                                                |
++----------------------------------------------------------+
+|  Min = 0.955666                Max = 1                   |
+|  Number of records = 2825                                |
+|  Average value = 0.992788                                |
+|  Standard deviation = 0.00652893                         |
++----------------------------------------------------------+
+|    from    |     to     |     n    |   rel    |   sum    |
++------------+------------+----------+----------+----------+
+|      0.900 |      0.905 |        0 | 0.000000 | 0.000000 |
+|      0.905 |      0.910 |        0 | 0.000000 | 0.000000 |
+|      0.910 |      0.915 |        0 | 0.000000 | 0.000000 |
+|      0.915 |      0.920 |        0 | 0.000000 | 0.000000 |
+|      0.920 |      0.925 |        0 | 0.000000 | 0.000000 |
+|      0.925 |      0.930 |        0 | 0.000000 | 0.000000 |
+|      0.930 |      0.935 |        0 | 0.000000 | 0.000000 |
+|      0.935 |      0.940 |        0 | 0.000000 | 0.000000 |
+|      0.940 |      0.945 |        0 | 0.000000 | 0.000000 |
+|      0.945 |      0.950 |        0 | 0.000000 | 0.000000 |
+|      0.950 |      0.955 |        0 | 0.000000 | 0.000000 |
+|      0.955 |      0.960 |       19 | 0.006726 | 0.006726 |
+|      0.960 |      0.965 |       16 | 0.005664 | 0.012389 |
+|      0.965 |      0.970 |       18 | 0.006372 | 0.018761 |
+|      0.970 |      0.975 |       28 | 0.009912 | 0.028673 |
+|      0.975 |      0.980 |       21 | 0.007434 | 0.036106 |
+|      0.980 |      0.985 |      165 | 0.058407 | 0.094513 |
+|      0.985 |      0.990 |      393 | 0.139115 | 0.233628 |
+|      0.990 |      0.995 |      662 | 0.234336 | 0.467965 |
+|      0.995 |      1.000 |     1503 | 0.532035 | 1.000000 |
++------------+------------+----------+----------+----------+
+
++----------------------------------------------------------+
+| STATISTIC Reduction batch metal [t]                      |
++----------------------------------------------------------+
+|  Min = 0.476041                Max = 0.767525            |
+|  Number of records = 693                                 |
+|  Average value = 0.72724                                 |
+|  Standard deviation = 0.0325222                          |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Reduction yield eta                            |
++----------------------------------------------------------+
+|  Min = 0.880864                Max = 0.959407            |
+|  Number of records = 693                                 |
+|  Average value = 0.922194                                |
+|  Standard deviation = 0.0167766                          |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Machining lot magnets [t]                      |
++----------------------------------------------------------+
+|  Min = 0.238443                Max = 0.517871            |
+|  Number of records = 920                                 |
+|  Average value = 0.385809                                |
+|  Standard deviation = 0.0766177                          |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| STATISTIC Machining yield                                |
++----------------------------------------------------------+
+|  Min = 0.703563                Max = 0.819751            |
+|  Number of records = 920                                 |
+|  Average value = 0.759246                                |
+|  Standard deviation = 0.0239532                          |
++----------------------------------------------------------+
++----------------------------------------------------------+
+| FACILITY Oxalate precipitation                           |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 373                                |
+|  Average utilization = 0.683343                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Oxide calcination                               |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 701                                |
+|  Average utilization = 0.737076                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY HD + jet mill + press                           |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 634                                |
+|  Average utilization = 0.908904                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Machining line                                  |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 921                                |
+|  Average utilization = 0.836886                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Scrap dissolution                               |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 357                                |
+|  Average utilization = 0.846013                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 01                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 2784                               |
+|  Average utilization = 0.178754                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 02                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3010                               |
+|  Average utilization = 0.200255                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 03                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3351                               |
+|  Average utilization = 0.218078                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 04                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3309                               |
+|  Average utilization = 0.217176                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 05                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3283                               |
+|  Average utilization = 0.222102                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 06                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3274                               |
+|  Average utilization = 0.224977                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 07                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3257                               |
+|  Average utilization = 0.239159                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 08                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3238                               |
+|  Average utilization = 0.24992                           |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 09                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3222                               |
+|  Average utilization = 0.261875                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 10                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3219                               |
+|  Average utilization = 0.294142                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 11                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3197                               |
+|  Average utilization = 0.364845                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 12                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 3144                               |
+|  Average utilization = 0.527629                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 13                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5127                               |
+|  Average utilization = 0.669657                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 14                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5133                               |
+|  Average utilization = 0.641398                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 15                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5225                               |
+|  Average utilization = 0.632578                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 16                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5276                               |
+|  Average utilization = 0.628529                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 17                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5348                               |
+|  Average utilization = 0.615423                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 18                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5409                               |
+|  Average utilization = 0.614375                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 19                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5482                               |
+|  Average utilization = 0.59878                           |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 20                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5499                               |
+|  Average utilization = 0.594824                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 21                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5562                               |
+|  Average utilization = 0.587355                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 22                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5573                               |
+|  Average utilization = 0.577775                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 23                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5616                               |
+|  Average utilization = 0.567046                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 24                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5630                               |
+|  Average utilization = 0.557549                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 25                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5652                               |
+|  Average utilization = 0.548207                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 26                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5641                               |
+|  Average utilization = 0.540834                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 27                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5664                               |
+|  Average utilization = 0.526287                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 28                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5650                               |
+|  Average utilization = 0.519977                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 29                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5627                               |
+|  Average utilization = 0.501693                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 30                                     |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5600                               |
+|  Average utilization = 0.487367                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 31                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5479                               |
+|  Average utilization = 0.465207                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY SX stage 32                                     |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 5234                               |
+|  Average utilization = 0.423969                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Reduction furnace 1                             |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 230                                |
+|  Average utilization = 0.77681                           |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Reduction furnace 2                             |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 230                                |
+|  Average utilization = 0.773624                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Reduction furnace 3                             |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 233                                |
+|  Average utilization = 0.777624                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Alloy melt + strip cast                         |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 832                                |
+|  Average utilization = 0.909004                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Sinter furnace 1                                |
++----------------------------------------------------------+
+|  Status = BUSY                                           |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 788                                |
+|  Average utilization = 0.658581                          |
++----------------------------------------------------------+
+
++----------------------------------------------------------+
+| FACILITY Sinter furnace 2                                |
++----------------------------------------------------------+
+|  Status = not BUSY                                       |
+|  Time interval = 0 - 730                                 |
+|  Number of requests = 784                                |
+|  Average utilization = 0.668533                          |
++----------------------------------------------------------+
+
+#
+# SIMLIB run-time statistics:
+#    StartTime  = 0
+#    EndTime    = 730
+#    EventCount = 7194283
+#    StepCount  = 0
+#

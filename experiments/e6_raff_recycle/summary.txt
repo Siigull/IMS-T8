@@ -1,0 +1,18 @@
+E6 — recyklace rafinátu (raffinate reflux)
+============================================================
+pumpa vrací rafinát na stupeň 13 (vstup PLS), dokud hromada nese
+dost didymia; měří se vliv na produkci a složení hromady
+
+  běh            rate t/d   práh on-spec [t] Δ baseline vráceno [t] didym v hromadě
+  baseline              0  0.030       503.8          —         0.0          10.74 %
+  rate_4                4  0.030       422.5      -16 %      1728.8          11.53 %
+  rate_8                8  0.030       334.2      -34 %      3785.7          12.66 %
+  rate_16              16  0.030       239.5      -52 %      7504.0          13.10 %
+  rate_32              32  0.030       221.6      -56 %      9022.1          13.69 %
+  rate_32_lo           32  0.005       292.1      -42 %     10838.3          13.11 %
+
+  pětiletní běh — baseline: on-spec 1201.9 t, rafinát 20179 t, didymium v hromadě 2246 t (11.1 %), vráceno 0 t
+
+  pětiletní běh — reflux rate 4 t/d: on-spec 1043.6 t, rafinát 19486 t, didymium v hromadě 2263 t (11.6 %), vráceno 5015 t
+
+souhrn uložen: experiments/e6_raff_recycle/summary.csv
