@@ -1,0 +1,595 @@
+\documentclass[a4paper, 11pt]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{graphicx} 
+\usepackage{microtype}
+\usepackage{hyperref}
+\usepackage[left=2cm, top=3cm, text={17cm, 24cm}]{geometry}
+\usepackage[czech]{babel}
+\usepackage{listings}
+\usepackage{xcolor}
+
+\lstset{
+    basicstyle=\ttfamily\small,
+    frame=lines,
+    breaklines=true,
+    showstringspaces=false,
+}
+
+% Každá hlavní sekce (i Literatura) začíná na nové stránce
+\let\oldsection\section
+\renewcommand{\section}{\clearpage\oldsection}
+
+% Obrázky a tabulky se vysypou před každým nadpisem podsekce —
+% nemohou tedy utéct do jiné části textu (např. graf E3 do experimentu E4)
+\usepackage{placeins}
+\let\oldsubsection\subsection
+\renewcommand{\subsection}{\FloatBarrier\oldsubsection}
+
+% Více prostoru pro plavoucí obrázky a tabulky (méně hromadění na konci)
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.75}
+
+\title{
+    \begin{center}
+    \includegraphics[width=0.77 \linewidth]{FIT_logo.pdf}
+    \null\vspace*{\stretch{1}}\par
+    {\Huge \textbf{Simulační studie}\par}
+    \vspace{0.2cm}
+    {\huge Téma 8 -- Zpracovatelský řetězec kovů vzácných zemin \par}
+    \vspace{0.5cm}
+    {\Large Elena Elsterová (xelstee00)\par}
+    {\Large Daniel Pelánek (xpeland00)\par}
+    \vspace*{\stretch{1.72}\null}
+    \end{center}
+    \date{}
+    \author{}
+}
+\begin{document}
+
+\maketitle
+\thispagestyle{empty}
+\clearpage
+\pagenumbering{arabic}
+
+\renewcommand*\contentsname{Obsah}
+\tableofcontents
+\clearpage
+
+% ============================================================================
+
+\section{Úvod}
+Kovy vzácných zemin jsou dnes nenahraditelnou surovinou high-tech průmyslu;
+jejich největším světovým použitím jsou permanentní magnety NdFeB \cite{usgs},
+bez kterých nefungují elektromobily ani větrné turbíny. Problém těchto prvků
+není v celkové vzácnosti -- v zemské kůře jsou poměrně časté -- ale v jejich
+\textbf{chemické podobnosti}: patnáct lanthanoidů se chová téměř stejně, a proto je nelze oddělit v jediném technologickém kroku. Průmyslově se oddělují \textbf{kapalinovou
+extrakcí v protiproudé kaskádě} stovek mísicích a usazovacích jednotek
+\cite{xie}, kterou materiál putuje týdny. Ruda navíc dává celý koš prvků
+v poměru daném geologií, zatímco poptávka je soustředěna jen na několik z nich
+-- cena žádaných prvků musí uživit i zpracování těch, o které nikdo nestojí.
+Doba náběhu nového závodu se počítá v letech.
+
+Tato studie se zabývá modelem takového závodu: \textbf{řetězec od vytěžené
+rudy} přes úpravu, kyselý rozklad a extrakční kaskádu až po výrobu NdFeB
+magnetů je modelován jako \textbf{diskrétní systém hromadné obsluhy} se
+stochastickými poruchami, kolísavým složením vstupu a výpadky dodávek
+chemikálií. Model umožňuje experimentálně zkoumat klíčové jevy
+zpracovatelského řetězce: dobu průchodu materiálu kaskádou a nemožnost rychlé reakce na změnu poptávky,
+šíření výpadku jednoho stupně oběma směry, vztah požadované čistoty a počtu
+stupňů, růst skladu nechtěných prvků v dlouhodobém provozu a náběh závodu
+z nuly. V reálném provozu by takové experimentování bylo finančně i časově
+nereálné -- simulace je proto přirozeným nástrojem \cite{ims}.
+
+\subsection{Autoři, zdroje informací}
+Autory studie jsou Elena Elsterová a Daniel Pelánek z FIT VUT v Brně.
+
+Zdroji informací o reálném procesu jsou přehledový článek Xie et al. o kapalinové extrakci vzácných zemin \cite{xie}, který popisuje
+průmyslové flowsheety (Molycorp/Mountain Pass, Rhône-Poulenc, AS Megon)
+včetně typických konfigurací kaskád; statistika \textbf{U.S. Geological Survey Mineral Commodity Summaries 2026} \cite{usgs}, poskytující aktuální
+čísla světové těžby, produkce a cen jednotlivých oxidů, podklady k závodu
+Mountain Pass \cite{sec} a přehledový článek Andersona o úpravě
+bastnásitových a monazitových rud \cite{impc}. Parametry jednotlivých zón modelu vycházejí z těchto
+zdrojů a jsou podrobně zdokumentovány v souborech \texttt{zone1}--\texttt{zone5}
+v repozitáři projektu.
+
+\subsection{Ověření validity}
+Model byl validován třemi nezávislými způsoby:
+
+\begin{itemize}
+    \item \textbf{Strukturou proti průmyslovému flowsheetu} \cite{xie}: model
+    zachovává klíčové rysy reálných extrakčních okruhů -- vstup suroviny
+    do \textbf{střední části} banky stupňů, vymývací sekci na jedné straně,
+    extrakční sekci na druhé, protiproudý tok rozpouštědla, uzavřenou
+    cirkulaci rozpouštědla a recyklaci (reflux) nevyhovujících produktů. Článek
+    \cite{xie} výslovně uvádí, že se vzácné zeminy \uv{obvykle oddělují do
+    dvou, tří nebo čtyř skupin} a teprve poté na jednotlivé prvky -- model
+    implementuje právě tento první skupinový řez (didymium vs. La/Ce).
+    \item \textbf{Složením rudy}: modelový koš prvků
+    \{La 33{,}3 \%, Ce 50{,}5 \%, Pr 4{,}0 \%, Nd 12{,}1 \%, Dy 0{,}1 \%\}
+    odpovídá složení bastnásitové rudy z Mountain Pass (La $\approx$ 33 \%,
+    Ce $\approx$ 49 \%, Pr $\approx$ 4 \%, Nd $\approx$ 12 \%, těžší prvky
+    včetně Dy pod 0{,}5 \%) \cite{xie,usgs}. Dysprosium pro magnety se
+    v modelu dováží -- přesně jako v realitě, kde Dy pochází převážně
+    z iontových hlínek.
+    \item \textbf{Chováním proti reálným číslům}: doba průchodu kaskádou
+    (viz experiment E1, $\approx$ 10{,}6 dne) odpovídá řádu týdnů udávanému
+    literaturou pro skupinový řez; čistota produktu 99{,}5--99{,}8 \%
+    odpovídá obchodním specifikacím oxidu NdPr \cite{usgs}; měřítko závodu
+    ($\approx$ 5 kt REO/rok) je záměrně asi desetina produkce Mountain Pass
+    ($\approx$ 51 kt/rok \cite{usgs}), aby jednotlivé dávky a stupně zůstaly
+    čitelné.
+\end{itemize}
+
+\section{Rozbor zkoumané problematiky}
+
+\subsection{Vzácné zeminy a jejich trh}
+Vzácné zeminy (REO -- rare-earth oxide ekvivalent) se těží ve světě v objemu
+zhruba 390 kt ročně (2025), z toho v USA 51 kt, převážně z bastnásitu
+v Mountain Pass \cite{usgs}. Ceny jednotlivých oxidů se liší o
+\textbf{dva řády}: oxid lanthanu stojí kolem 1 \$/kg, ceru 1{,}7 \$/kg,
+zatímco praseodymium 74 \$/kg a neodymium 73 \$/kg (oxid NdPr 99 \%:
+69 \$/kg) \cite{usgs}. Právě tato cenová asymetrie v kombinaci s geologicky
+daným poměrem prvků v rudě (La + Ce tvoří $\approx$ 84 \% koše) je ekonomickým
+jádrem celé úlohy: závod musí vytěžit a zpracovat zhruba šestnáct tun málo hodnotného
+materiálu, aby dostal jednu tunu žádaného didymia (viz experiment E4).
+
+\subsection{Od rudy ke koncentrátu (zóna 1)}
+Bastnásitová ruda s obsahem $\approx$ 8 \% REO se drtí a upravuje
+\textbf{flotací} na koncentrát ($\approx$ 60 \% REO) \cite{xie,impc}. Důl pracuje
+v souvislém režimu: rypadlo nakládá kamiony, drtič a mlýn běží kontinuálně,
+flotace v kampaních. Typická výtěžnost flotace je 70--85 \% \cite{xie,impc}. Model
+zónu zjednodušuje na důl $\rightarrow$ kamion $\rightarrow$ drtič $\rightarrow$
+pás $\rightarrow$ flotaci s mezisklady; odpad jde na odkaliště.
+
+\subsection{Kyselý rozklad (zóna 2)}
+Koncentrát se rozkládá kyselinou chlorovodíkovou (Molycorp: kalcinace +
+loužení HCl \cite{xie}) za vzniku \textbf{těhotného louhu} (PLS). Kyselina se
+dopravuje železnicí v pravidelných dodávkách; výpadky dodavatelského řetězce
+trvající dny jsou reálným provozním rizikem, které model explicitně zahrnuje
+(stochastické disrupce s lognormální délkou, medián $\approx$ 6 dní).
+
+\subsection{Protiproudá extrakční kaskáda (zóna 3) -- srdce závodu}
+Jádro separačního procesu \cite{xie}: kaskáda \textbf{mísicích a usazovacích
+jednotek} (mixer-settler), ve které vodná fáze proudí jedním směrem a organická
+fáze s extrakčním činidlem opačným. Klíčové průmyslové prvky:
+
+\begin{itemize}
+    \item \textbf{vstup PLS do středu banky} -- ne na konec; před vstupem
+    se nachází vymývací sekce, která vymývá lehčí prvky z organické fáze
+    zpět do vodné fáze,
+    \item \textbf{stovky stupňů} v závodech produkujících jednotlivé čisté
+    prvky; pro skupinový řez (oddělení didymia od La/Ce) jich stačí řádově
+    desítky stupňů ($\approx$ 160 fyzických kontaktů),
+    \item \textbf{uzavřená cirkulace rozpouštědla} (dávky rozpouštědla organické fáze obíhají
+    mezi stripovací sekcí a kaskádou) a \textbf{recyklace nevyhovujících produktů} (reflux
+    zkracuje potřebný počet stupňů \cite{xie}),
+    \item \textbf{stripovací sekce (strip)} -- konečné vymytí žádaných prvků z organické fáze
+    a kontrola čistoty dávky proti specifikaci; dávka pod specifikací jde zpět
+    do kaskády.
+\end{itemize}
+
+Separace vychází z rozdělovacích koeficientů jednotlivých prvků mezi fáze:
+pro bastnásitový koš platí hrubě $\beta$(Ce/La) $\approx$ 3{,}2,
+$\beta$(Pr/Ce) $\approx$ 2{,}7, $\beta$(Nd/Pr) $\approx$ 1{,}15 a Dy se
+extrahuje téměř kvantitativně \cite{xie}. Každý stupeň posune poměr prvků jen
+nepatrně -- proto materiál kaskádou putuje týdny a proto závod nelze rychle
+přepínat mezi produkty.
+
+\subsection{Oxidy a redukce na kov (zóna 4)}
+Didymový louh ze stripu se sráží šťavelanem na koláč, ten se kalcinuje na
+oxid a oxidy se v redukčních pecích (metalotermická redukce) převádějí na
+kov. Jde o dávkové procesy s kampaněmi a poruchovostí pecí.
+
+\subsection{Výroba NdFeB magnetů (zóna 5)}
+Kovová slitina se taví s přídavkem \textbf{importovaného dysprosia} (Dy
+zvyšuje koercivitu magnetu \cite{xie}), odlévá na plátky, které se rozemílají
+na prášek, lisují, spékají a obrábějí na konečné magnety. Obráběný šrot se
+louží a vrací zpět do procesu.
+
+\section{Koncepce modelu}
+
+\subsection{Popis konceptuálního modelu}
+Modelovaný systém je \textbf{diskrétní simulační model typu systému hromadné
+obsluhy s modelovým časem} (jednotka = 1 den). Zobrazení prvků reality do
+knihovny SIMLIB \cite{simlib} shrnuje tabulka~\ref{tab:mapovani}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|l|l|l|}
+\hline
+\textbf{prvek reality} & \textbf{prvek modelu} & \textbf{SIMLIB} \\ \hline
+důl, kamion, drtič, pásy, flotace, rozklad & samostatné procesy & \texttt{Process} \\ \hline
+drtič, flotace, rozklad, strip, pece, spékání & obslužné jednotky & \texttt{Facility} \\ \hline
+zásobníky rozpouštědla & diskrétní počty kusů & \texttt{Store} \\ \hline
+hladiny skladů, čistota dávek & statistiky den za dnem & \texttt{TStat}, \texttt{Stat} \\ \hline
+poruchy stupňů, výpadky HCl, doby operací & náhodné veličiny & generátory SIMLIB \\ \hline
+\end{tabular}
+\caption{Zobrazení prvků reality do modelu a SIMLIB}
+\label{tab:mapovani}
+\end{table}
+
+Materiál je nesen v \textbf{dávkách}, které nesou tuny jednotlivých prvků (La,
+Ce, Pr, Nd, Dy) plus nosné hmoty (hornina, kyselina, rozpouštědlo, železo);
+každý přesun mezi sklady je proporcionální podíl celé dávky, takže poměry prvků
+cestují s materiálem přesně jako v reálném míchaném proudu. Bilance hmoty se
+kontroluje v každém reportu -- vše, co bylo vytěženo nebo dovezeno, musí být
+stále přesně někde. Koncepční diagram řetězce je na
+obrázku~\ref{fig:diagram}.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/diagram_chain.pdf}
+\caption{Koncepční diagram modelu -- pět zón zpracovatelského řetězce}
+\label{fig:diagram}
+\end{figure}
+
+Stavovými veličinami modelu jsou složení a čistota proudu v jednotlivých
+stupních kaskády, hladiny všech meziskladů a zásoby oddělených skupin prvků
+(produkt, raffinát, oxid, kov, magnety -- vše po prvcích).
+
+\subsection{Náhodné veličiny a jejich rozdělení}
+Veškerá pseudonáhodná čísla generuje \textbf{výhradně knihovna SIMLIB}
+(jediný proud, inicializovaný jednorázově na začátku běhu funkcí
+\texttt{RandomSeed}, výchozí hodnota 440 -- běhy jsou deterministické
+a přehravatelné). Přehled rozdělení a jejich zdůvodnění uvádí
+tabulka~\ref{tab:rozdeleni}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|l|l|l|p{5.6cm}|}
+\hline
+\textbf{veličina} & \textbf{rozdělení} & \textbf{parametry} & \textbf{zdůvodnění} \\ \hline
+interval těžby rudy & Exponenciální & střed 10 h & SHO příchody \\ \hline
+velikost vytěžené dávky & Rovnoměrné & 80--120 t & variabilita rypadel \\ \hline
+obsah REO v rudě & Normální (AR(1)) & střed 8 \%, $\sigma$ 0{,}5 \%, $\varphi$ 0{,}92 & sousední dávky pocházejí z téhož místa ložiska (vykazují prostorovou autokorelaci) \\ \hline
+výtěžnost flotace & Trojúhelníkové & 72/80/88 \% & rozsah dle \cite{xie} \\ \hline
+doba cyklu rozkladu & Trojúhelníkové & 1{,}0/1{,}6/2{,}4 t/h & úzké, ale ne deterministické \\ \hline
+mezidobí disrupce HCl & Exponenciální & střed 120 d & SHO poruch \\ \hline
+délka disrupce HCl & Lognormální & medián 6 d, $\sigma$ 0{,}6 & pravostranně zešikmené výpadky \\ \hline
+doba cyklu SX stupně & Trojúhelníkové & 0{,}7/0{,}9/1{,}2 t REO/h & provozní pásmo banky \\ \hline
+mezidobí poruchy stupně & Exponenciální & střed 45 d & SHO poruch \\ \hline
+doba opravy stupně & Lognormální & medián 24 h, $\sigma$ 0{,}5 & opravy se občas protáhnou \\ \hline
+strip dávka & Trojúhelníkové & 1{,}5/2{,}0/3{,}0 h & dávková operace \\ \hline
+poruchy redukčních pecí & Exp.\ / Logn. & analogicky stupňům & -- \\ \hline
+\end{tabular}
+\caption{Náhodné veličiny modelu}
+\label{tab:rozdeleni}
+\end{table}
+
+\subsection{Zjednodušení}
+Zjednodušení jsou záměrná a vedou k čitelnému modelu (kompletní přehled
+je v souboru \texttt{zone3-solvent-extraction.md}):
+
+\begin{itemize}
+    \item \textbf{jedna extrakční linka} se skupinovým řezem (didymium vs.
+    La/Ce) -- reálné závody mají více sériově zapojených okruhů (dočištění La/Ce,
+    dělení Nd/Pr, těžké REE); model se zastavuje na úrovni komerčního produktu
+    didymia, který se reálně prodává pro výrobu magnetů,
+    \item \textbf{chemie kaskády} zredukována na jediný vektor rozdělovacích
+    koeficientů $D$ (La 1, Ce 3{,}2, Pr 8{,}6, Nd 9{,}9, Dy 100)
+    a konstantní účinnost stupně -- bez pH gradientů a saponifikace,
+    \item \textbf{rozpouštědlo} jako uzavřená smyčka konstantních dávek
+    (3 t) -- bez ztrát a doplňování; výtěžnost je tedy optimistická,
+    \item \textbf{separace Ce oxidací} (v Molycorp procesu se Ce odstraňuje
+    před kaskádou) je nahrazena separací přímo v kaskádě,
+    \item \textbf{poptávka a ceny} nejsou součástí modelu -- ekonomické
+    hodnocení je analytickou prací studie nad výstupy modelu a daty USGS
+    \cite{usgs},
+    \item sezónnost, personál a energii (mimo zónu 4) model nezahrnuje.
+\end{itemize}
+
+\subsection{Implementace modelu}
+Model je implementován v jazyce \textbf{C++} nad simulační knihovnou
+\textbf{SIMLIB} \cite{simlib} (přiložená verze 3.10 v \texttt{simlib/}).
+Překlad zajišťuje \texttt{Makefile} (utilita Make, g++).
+
+\subsection{Spuštění}
+\begin{lstlisting}[language=bash]
+make            # prelozi knihovnu SIMLIB (pri prvnim sestaveni) a model
+./simlib_main   # vychozi beh: 5 let, report po 30 dnech
+\end{lstlisting}
+
+Parametry experimentů (výběr; kompletní tabulka v \texttt{README.md})
+uvádí tabulka~\ref{tab:flags}.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{|p{5.9cm}|l|l|}
+\hline
+\textbf{přepínač} & \textbf{význam} & \textbf{výchozí} \\ \hline
+\texttt{--stages N} & počet stupňů kaskády & 32 \\ \hline
+\texttt{--feed-stage F} & stupeň vstupu PLS & 13 \\ \hline
+\texttt{--purity P} & specifikace čistoty didymia & 0{,}995 \\ \hline
+\texttt{--kill-stage \#} \texttt{--kill-at d} & výpad stupně v den \texttt{d} & -- \\ 
+\texttt{--repair-at d} (volitelně oprava) & & \\ \hline
+\texttt{--tbf d} / \texttt{--ttr h} & poruchovost/opravy stupňů & 45 d / 24 h \\ \hline
+\texttt{--basket "La,Ce,Pr,Nd,Dy"} & koš prvků rudy & bastnásit \\ \hline
+\texttt{--seed s} / \texttt{--end d} & seed / délka běhu & 440 / 1825 d \\ \hline
+\texttt{--csv soubor} & denní + dávkový log & -- \\ \hline
+\end{tabular}
+\caption{Parametry spuštění modelu}
+\label{tab:flags}
+\end{table}
+
+Všechny experimenty lze přehrát skriptem \texttt{experiments/run\_all.sh};
+výstupy (denní CSV, konzolové reporty, manifesty s přesnými příkazy a verzí
+kódu) jsou uloženy v adresáři \texttt{experiments/}.
+
+\section{Experimenty}
+
+\subsection{Postup experimentování}
+S modelem bylo provedeno celkem pět experimentů. Všechny běhy jsou
+\textbf{deterministické} (seed 440), takže každé uvedené číslo lze přehrát;
+data jsou v \texttt{experiments/} (CSV + konzolové výstupy + manifesty).
+Sledovanými metrikami jsou zásoba a složení kaskády, produkce
+a čistota vyhovujících dávek, množství recyklovaného nevyhovujícího materiálu, hladina
+raffinátu po prvcích a doby reakce na poruchy.
+
+\subsection{Experiment 1 -- doba průchodu kaskádou}
+Prvním úkolem bylo změřit dobu průchodu materiálu celou kaskádou a ukázat,
+proč nelze závod rychle přizpůsobit změně poptávky.
+
+Dvouletý běh s výchozí konfigurací (32 stupňů, vstup 0{,}6 t REO/h) poskytuje
+dva nezávislé odhady doby průchodu:
+
+\begin{itemize}
+    \item \textbf{Littleův zákon}: $L$ = zásoba kaskády / průtok. V ustáleném
+    provozu (druhá polovina běhu) drží kaskáda průměrně \textbf{119{,}7 t REO}
+    při průtoku 11{,}3 t/d (raffinát 10{,}5 t/d + produkt 0{,}8 t/d):
+    $L = 119{,}7 / 11{,}3 \approx \mathbf{10{,}6}$ \textbf{dne}.
+    \item \textbf{studené naplnění}: kaskáda poprvé dosáhne 90 \%
+    maximální naměřené zásoby (165 t) \textbf{v den 60} od startu s prázdnými
+    sklady (zásoba kaskády v ustáleném stavu kolísá mezi $\approx$ 20
+    a $\approx$ 185 t vlivem dávkového provozu, recyklace a poruch, proto
+    průměr 119{,}7 t i maximum 185 t popisují tentýž ustálený provoz).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e1_train.pdf}
+\caption{E1 -- zásoba extrakční kaskády v čase}
+\label{fig:e1}
+\end{figure}
+
+Doplňkově byla testována vzájemná korelace mezi denním složením PLS (vstup)
+a čistotou produktu (výstup): korelace je \textbf{slabá} ($r \approx 0{,}09$)
+-- recyklační smyčka tlačí čistotu produktu na specifikaci bez ohledu na vstupní
+variabilitu. Kaskáda s recyklací funguje jako \textbf{nízkofrekvenční filtr} s dobou průměrování
+$\approx$ 10 dní a regulačním prvkem (kontrolou čistoty na výstupu) -- změna složení vstupu
+se ve složení výstupu prakticky neprojeví dříve než za dobu průchodu a náprava
+vyžaduje naplnění či obměnu $\approx$ 120 t materiálu v kaskádě.
+
+\subsection{Experiment 2 -- výpad stupně uprostřed kaskády}
+Druhý experiment zkoumá, jak se výpadek jednoho stupně uprostřed kaskády
+šíří oběma směry.
+
+Stupeň 16 (z 32) byl vyřazen v den 35 a opraven v den 65. Vybrané reporty
+(kompletní výstup včetně stavů všech stupňů je v
+\texttt{experiments/e2\_kill\_stage/}):
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|l|r|r|r|r|}
+\hline
+\textbf{den} & \textbf{stav} & \textbf{kaskáda [t]} & \textbf{raffinát [t]} & \textbf{$\Delta$raff./30 d} & \textbf{nevyhovující [t]} \\ \hline
+30 & před výpadkem & 107{,}7 & 112{,}1 & -- & 14{,}5 \\ \hline
+60 & \textbf{stupeň 16 odstaven} & 117{,}0 & 164{,}9 & \textbf{+52{,}8} & 23{,}1 \\ \hline
+90 & po opravě & 69{,}6 & 419{,}9 & +255{,}0 & 38{,}2 \\ \hline
+\end{tabular}
+\caption{E2 -- vybrané reporty během výpadku stupně 16}
+\label{tab:e2}
+\end{table}
+
+Během výpadku se porouchanému stupni \textbf{zaplní oba buffery} (1{,}6/1{,}6 t)
+-- vodná fáze se hromadí před porouchaným stupněm (blokace se tak šíří proti proudu toku materiálu ke vstupu), zatímco stupně za ním trpí nedostatkem materiálu (výpadek postupuje po proudu k výstupu). Výstup kaskády se prakticky zastaví: mezi reporty v den 30 a 60 (z toho
+25 dní se stupněm odstaveným) přibere raffinát jen 52{,}8 t oproti
+$\approx$ 255 t v normálním měsíci -- pokles na \textbf{21 \%}. Po opravě se nahromaděný materiál z kaskády postupně odvede a závod do 30 dnů dožene
+ztracenou produkci. Doplněkový běh s \textbf{trvalým výpadkem} ukazuje
+koncový stav: celá kaskáda se zaplní, produkce se zastaví úplně a akumulace se
+přenáší až do zóny 1 (odkaliště roste, rozklad stojí).
+
+\subsection{Experiment 3 -- čistota produktu vs.\ počet stupňů}
+Třetí experiment ukazuje, kolik stupňů je potřeba k dosažení vyšší čistoty
+produktu.
+
+Tři sady běhů po 200 dnech (konfigurace v manifestech):
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|r|r|r|}
+\hline
+\textbf{N} & \textbf{produkt [t]} & \textbf{t/d} & \textbf{čistota} & \textbf{recyklováno [t]} \\ \hline
+24 & 110{,}8 & 0{,}55 & 99{,}66 \% & 66{,}4 \\ \hline
+32 (výchozí) & 114{,}5 & 0{,}57 & 99{,}71 \% & 59{,}2 \\ \hline
+48 & 52{,}5 & 0{,}26 & 99{,}60 \% & 185{,}3 \\ \hline
+\end{tabular}
+\caption{E3a -- počet stupňů při pevném cíli 0{,}995 (recyklace zapnutá)}
+\label{tab:e3a}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|r|r|r|}
+\hline
+\textbf{cíl} & \textbf{produkt [t]} & \textbf{t/d} & \textbf{čistota} & \textbf{recyklováno [t]} \\ \hline
+0{,}990 & 89{,}8 & 0{,}45 & 99{,}57 \% & 77{,}6 \\ \hline
+0{,}995 & 114{,}5 & 0{,}57 & 99{,}71 \% & 59{,}2 \\ \hline
+0{,}997 & 112{,}9 & 0{,}57 & 99{,}79 \% & 131{,}0 \\ \hline
+0{,}998 & 58{,}1 & 0{,}29 & 99{,}85 \% & 232{,}1 \\ \hline
+0{,}999 & \textbf{13{,}9} & \textbf{0{,}07} & 99{,}90 \% & 304{,}2 \\ \hline
+\end{tabular}
+\caption{E3b -- cílová čistota při 32 stupních}
+\label{tab:e3b}
+\end{table}
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|}
+\hline
+\textbf{N} & \textbf{čistota} \\ \hline
+24 & 99{,}20 \% \\ \hline
+32 & 98{,}87 \% \\ \hline
+48 & 98{,}35 \% \\ \hline
+\end{tabular}
+\caption{E3c -- čistota samotné kaskády (recyklace vypnutá)}
+\label{tab:e3c}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e3_target.pdf}
+\caption{E3 -- vliv požadované čistoty na produkci}
+\label{fig:e3t}
+\end{figure}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e3_purity.pdf}
+\caption{E3 -- závislost čistoty na počtu stupňů $N$ bez recyklace}
+\label{fig:e3p}
+\end{figure}
+
+\textbf{Interpretace:} Nárůst počtu stupňů při zachovaném vstupu (tab.~\ref{tab:e3a})
+produkci naopak snižuje: delší kaskáda pojme více materiálu (na konci
+200denního okna drží N~$=$~48 v kaskádě 244 t REO oproti 140 t při
+N~$=$~32), takže větší část materiálu zůstává vázána v rozpracování
+a prodlužuje se doba průchodu; více stupňů navíc znamená i více míst
+s nezávislými poruchami (mezidobí poruch 45 dní na stupeň). Zvýšení požadované čistoty
+z 0{,}995 na 0{,}999 (o 0{,}4 procentního bodu) sníží produkci
+\textbf{na jednu osminu}
+(0{,}57 $\rightarrow$ 0{,}07 t/d) a znásobí recyklované množství.
+Kaskáda sama (bez recyklace) se pohybuje kolem 98{,}4--99{,}2 \% bez jasného
+nárůstu s N v testovaném rozsahu -- samotné přidávání stupňů v této
+konfiguraci čistotu 99{,}5 \% nezajistí; \textbf{požadovanou čistotu drží až recyklační
+smyčka} (nevyhovující dávky se vrací na vstup). To odpovídá průmyslové praxi, kdy
+se počet stupňů dimenzuje podle separačního faktoru a refluxu \cite{xie}: požadovaná čistota se v závodu zajišťuje kombinací počtu stupňů a recyklace, nikoli stupni samotnými.
+
+\subsection{Experiment 4 -- pětiletní provoz: růst skladu nechtěných prvků}
+Čtvrtý experiment sleduje dlouhodobý provoz a růst skladu prvků, o které
+není zájem.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|r|r|r|r|r|}
+\hline
+\textbf{rok} & \textbf{raffinát [t]} & \textbf{La [t]} & \textbf{Ce [t]} & \textbf{Nd [t]} & \textbf{Pr [t]} & \textbf{raffinát/t produktu} \\ \hline
+1 & 4 213 & 1 501 & 2 256 & 327 & 129 & 18{,}7 \\ \hline
+2 & 8 048 & 2 862 & 4 322 & 617 & 247 & 13{,}8 \\ \hline
+3 & 12 392 & 4 379 & 6 621 & 1 000 & 391 & 20{,}5 \\ \hline
+4 & 16 380 & 5 787 & 8 756 & 1 321 & 517 & 16{,}5 \\ \hline
+5 & \textbf{20 179} & 7 134 & 10 800 & 1 612 & 634 & 15{,}5 \\ \hline
+\end{tabular}
+\caption{E4 -- vývoj raffinátu po letech (Dy $\approx$ 0{,}6 t za 5 let)}
+\label{tab:e4}
+\end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e4_raffinate.pdf}
+\caption{E4 -- růst raffinátu za 5 let provozu}
+\label{fig:e4}
+\end{figure}
+
+\textbf{Interpretace:} Na tunu prodaného didymia připadá $\approx$ 16 t
+nechtěných prvků. Poměr je dán kombinací dvou efektů: geologií bastnásitu
+(La+Ce tvoří $\approx$ 84 \% koše, tj.
+$\approx$ 5{,}2 t na 1 t didymia ve vstupu) a neúplnou výtěžností didymia
+-- přibližně 65 \% vstupního Pr a Nd odchází do raffinátu
+(za 5 let 1 612 t Nd a 634 t Pr, viz tabulka); výsledný poměr raffinát/produkt
+tak činí $\approx$ 16:1. Ekonomicky to znamená, že cena
+didymia ($\approx$ 70 \$/kg \cite{usgs}) musí pokrýt náklady na vytěžení, úpravu
+a uložení $\approx$ 16$\times$ větší hmoty téměř bezcenného materiálu
+(La 1 \$/kg, Ce 1{,}7 \$/kg \cite{usgs}). Sklad nechtěných prvků roste
+$\approx$ 4 kt/rok bez nasycení -- dlouhodobý problém reálných výrobců
+(haldy La/Ce).
+
+\subsection{Experiment 5 -- náběh závodu z nuly}
+Poslední experiment se věnuje náběhu závodu z nuly.
+
+Každý běh modelu startuje s prázdnými sklady; roční běh ukazuje:
+
+\begin{itemize}
+    \item \textbf{první vyhovující dávka: den 60} (0{,}4 t o čistotě 99{,}50 \%) -- do
+    té doby se kaskáda plní a prakticky všechny dávky končí jako nevyhovující (205
+    nevyhovujících dávek za prvních 60 dní; časné \uv{vyhovující} záznamy jsou
+    prázdné dávky z rozjezdu stripu),
+    \item naplnění kaskády na 90 \% maximální zásoby: \textbf{den 60},
+    \item po roce provozu: \textbf{225{,}6 t vyhovující REO}; produkce probíhá
+    v epizodách -- výpadky kyseliny a poruchy stupňů způsobují opakovaná
+    nevyhovující okna (např. dny 180--240 a 330--365).
+\end{itemize}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=\linewidth]{plots/e5_rampup.pdf}
+\caption{E5 -- kumulativní vyhovující produkce při náběhu z nuly}
+\label{fig:e5}
+\end{figure}
+
+\textbf{Interpretace:} Čas od \uv{rozhodnutí} (prázdné sklady) k první
+dodávce je v modelu $\approx$ 2 měsíce čistě materiálového naplnění kaskády;
+to je dolní mez. V reálném provozu je tato doba řádově delší, protože samotná výstavba separační kapacity trvá roky. Model však ukazuje, že i po dokončení stavby potřebuje závod přibližně 60 dní k ustálení profilu čistoty ve 120 tunách materiálu v kaskádě, což nelze urychlit žádným řízením.
+
+\section{Závěr}
+Model zpracovatelského řetězce vzácných zemin věrně zachycuje strukturu
+průmyslového procesu (flotace $\rightarrow$ kyselý rozklad $\rightarrow$
+protiproudá extrakční kaskáda s vymývací sekcí a recyklací $\rightarrow$ oxidy
+$\rightarrow$ redukce $\rightarrow$ NdFeB magnety) a experimenty na něm provedené přinášejí tato zjištění:
+
+\begin{enumerate}
+    \item \textbf{Doba průchodu} kaskádou je $\approx$ 10{,}6 dne a změny
+    vstupu se do výstupu nepřenášejí (korelace vstup--výstup prakticky
+    nulová díky výstupní kontrole čistoty) -- závod nemá jak rychle reagovat na změnu
+    poptávky; materiálová setrvačnost $\approx$ 120 t REO v kaskádě je
+    fyzickou překážkou.
+    \item \textbf{Výpad jednoho stupně} se šíří oběma směry (ucpané buffery
+    proti proudu, stupně bez přísunu materiálu po proudu) a zastaví $\approx$ 80 \%
+    výstupu kaskády; zotavení trvá $\approx$ 30 dní.
+    \item \textbf{Čistota 99{,}9 \%} při dané chemii stojí sedm osmin
+    produkce -- požadované čistoty se dosahuje kombinací recyklace a počtu stupňů, ne stupni
+    samotnými.
+    \item \textbf{Ekonomika koše}: na tunu žádaného didymia vzniká
+    $\approx$ 16 t nechtěných prvků (za 5 let celkem 20{,}2 kt) -- při cenách dle USGS musí
+    didymium ($\approx$ 70 \$/kg) pokrýt náklady celého zbytku řetězce; 
+    závod by proto uživila jen taková skladba poptávky, 
+    která dokáže uplatnit i La a Ce (katalyzátory,
+    sklo, leštění -- v USA dnes hlavní domácí použití \cite{usgs}).
+    \item \textbf{Náběh z nuly} trvá $\approx$ 60 dní na první vyhovující
+    dodávku -- a to je jen materiálová část; doba od rozhodnutí k první
+    dodávce reálného závodu jsou roky (výstavba + naplnění).
+\end{enumerate}
+
+Proč nelze separační kapacitu vybudovat rychle ani po politickém rozhodnutí?
+Model nabízí konkrétní hodnoty: materiál putuje kaskádou $\approx$ 10 dní
+a nelze rychle změnit složení výstupu podle poptávky,
+plná kaskáda ($\approx$ 120 t REO) se plní $\approx$ 2 měsíce a samotný
+skupinový řez 99{,}5 \% vyžaduje kombinaci 32 stupňů a recyklační
+smyčky. Rychlost dodávky je dána chemií (rozdělovací koeficienty) a zásobou
+materiálu v kaskádě -- ne řízením.
+
+\begin{thebibliography}{9}
+\bibitem{xie} Xie, F.; Zhang, T. A.; Dreisinger, D.; Doyle, F.: \textit{A
+critical review on solvent extraction of rare earths from aqueous
+solutions.} Minerals Engineering 56 (2014) 10--28.
+\bibitem{usgs} U.S. Geological Survey: \textit{Mineral Commodity Summaries
+2026 -- Rare Earths.} U.S. Department of the Interior, February 2026.
+\bibitem{ims} Peringer, P.; Hrubý, M.: \textit{Modelování a simulace --
+text k přednáškám kurzu IMS.} FIT VUT v Brně. Dostupné z:
+\url{https://www.fit.vut.cz/person/peringer/public/IMS/prednasky/IMS.pdf}
+\bibitem{simlib} Peringer, P.; Leska, D.; Martinek, D.: \textit{SIMLIB/C++
+(SIMulation LIBrary for C++).} Dostupné z:
+\url{http://www.fit.vutbr.cz/~peringer/SIMLIB}
+\bibitem{sec} MP Materials Corp.: \textit{SEC Technical Report Summary --
+Pre-Feasibility Study, Mountain Pass Mine (Exhibit 96.1).} U.S. Securities
+and Exchange Commission, February 2022. Dostupné z:
+\url{https://www.sec.gov/Archives/edgar/data/1801368/000180136822000010/d215279dex961.htm}
+\bibitem{impc} Anderson, C. G.: \textit{A Review of the Beneficiation of
+Bastnaesite and Monazite Rare Earth Bearing Minerals.} Preprint, 2024.
+Dostupné z: \url{https://doi.org/10.13140/rg.2.2.28736.34562}
+\end{thebibliography}
+
+\end{document}

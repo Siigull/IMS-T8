@@ -1,0 +1,25 @@
+\babel@toc {czech}{}\relax 
+\contentsline {section}{\numberline {1}Úvod}{2}{section.1}%
+\contentsline {subsection}{\numberline {1.1}Autoři, zdroje informací}{2}{subsection.1.1}%
+\contentsline {subsection}{\numberline {1.2}Ověření validity}{2}{subsection.1.2}%
+\contentsline {section}{\numberline {2}Rozbor zkoumané problematiky}{3}{section.2}%
+\contentsline {subsection}{\numberline {2.1}Vzácné zeminy a jejich trh}{3}{subsection.2.1}%
+\contentsline {subsection}{\numberline {2.2}Od rudy ke koncentrátu (zóna 1)}{3}{subsection.2.2}%
+\contentsline {subsection}{\numberline {2.3}Kyselý rozklad (zóna 2)}{3}{subsection.2.3}%
+\contentsline {subsection}{\numberline {2.4}Protiproudá extrakční kaskáda (zóna 3) -- srdce závodu}{3}{subsection.2.4}%
+\contentsline {subsection}{\numberline {2.5}Oxidy a redukce na kov (zóna 4)}{3}{subsection.2.5}%
+\contentsline {subsection}{\numberline {2.6}Výroba NdFeB magnetů (zóna 5)}{4}{subsection.2.6}%
+\contentsline {section}{\numberline {3}Koncepce modelu}{5}{section.3}%
+\contentsline {subsection}{\numberline {3.1}Popis konceptuálního modelu}{5}{subsection.3.1}%
+\contentsline {subsection}{\numberline {3.2}Náhodné veličiny a jejich rozdělení}{5}{subsection.3.2}%
+\contentsline {subsection}{\numberline {3.3}Zjednodušení}{6}{subsection.3.3}%
+\contentsline {subsection}{\numberline {3.4}Implementace modelu}{6}{subsection.3.4}%
+\contentsline {subsection}{\numberline {3.5}Spuštění}{6}{subsection.3.5}%
+\contentsline {section}{\numberline {4}Experimenty}{8}{section.4}%
+\contentsline {subsection}{\numberline {4.1}Postup experimentování}{8}{subsection.4.1}%
+\contentsline {subsection}{\numberline {4.2}Experiment 1 -- doba průchodu kaskádou}{8}{subsection.4.2}%
+\contentsline {subsection}{\numberline {4.3}Experiment 2 -- výpad stupně uprostřed kaskády}{9}{subsection.4.3}%
+\contentsline {subsection}{\numberline {4.4}Experiment 3 -- čistota produktu vs.\ počet stupňů}{9}{subsection.4.4}%
+\contentsline {subsection}{\numberline {4.5}Experiment 4 -- pětiletní provoz: růst skladu nechtěných prvků}{11}{subsection.4.5}%
+\contentsline {subsection}{\numberline {4.6}Experiment 5 -- náběh závodu z nuly}{12}{subsection.4.6}%
+\contentsline {section}{\numberline {5}Závěr}{14}{section.5}%
