@@ -183,6 +183,7 @@ Experiment flags:
 | `--basket "33,50,4,12,1"` | ore element basket (La, Ce, Pr, Nd, Dy) — fractions or percentages, normalized to sum to 1 |
 | `--mach-yield Y` | machining yield |
 | `--no-recycle` / `--no-scrap` | switch off the recycle loops |
+| `--raff-recycle` / `--raff-thresh X` / `--raff-rate R` | raffinate reflux (E6): pump the pile back to stage F while its didymium fraction ≥ X; deterministic, no RNG impact | off / 0.03 / 4 t/d |
 | `--seed s` / `--end d` | RNG seed (default 440) / run length in days (default 1825 = 5 years) |
 | `--csv path` | daily experiment log |
 

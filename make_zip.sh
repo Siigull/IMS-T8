@@ -9,7 +9,6 @@
 #   dokumentace.pdf   — simulační studie (doku/ims_doku/main.pdf, přejmenováno)
 #   experiments/      — data + manifesty + skripty experimentů E1–E5
 #   simlib/           — přiložená knihovna SIMLIB 3.10 (BEZ build artefaktů!)
-#   zone1..zone5 .md  — parametrika zón; dokumentace je na ně odkazuje
 #
 # NEZAPOMENOUT (řeší tento skript):
 #   * v simlib/src NESMÍ zůstat .o/.a/.so artefakty z macOS — na merlinovi by
@@ -31,7 +30,6 @@ ARCHIVE_NAME="${TOPIC_NO}_${LOGIN_REP}_${LOGIN_2}.zip"
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 PDF_SRC="doku/ims_doku/main.pdf"   # zdrojové PDF studie v repozitáři
 PDF_NAME="dokumentace.pdf"         # jméno v archivu (root)
-INCLUDE_ZONE_DOCS=1                # PDF cituje 'zone1–zone5' — přibalit
 VERIFY=1                           # 1 = čistý build + 'make run' na zkopírovaném stromu
 
 while [ $# -gt 0 ]; do
@@ -73,15 +71,6 @@ cp "$ROOT/simlib_main.cpp" "$ROOT/Makefile" "$ROOT/README.md" "$STAGE/"
 cp "$ROOT/$PDF_SRC" "$STAGE/$PDF_NAME"
 cp -R "$ROOT/experiments" "$STAGE/experiments"
 cp -R "$ROOT/simlib"      "$STAGE/simlib"
-
-if [ "$INCLUDE_ZONE_DOCS" = 1 ]; then
-    # dokumentace se na ně odkazuje ("soubory zone1–zone5 v repozitáři projektu")
-    found=0
-    for f in "$ROOT"/zone*-*.md; do
-        [ -f "$f" ] && { cp "$f" "$STAGE/"; found=1; }
-    done
-    [ "$found" = 1 ] || echo "VAROVÁNÍ: zone*-*.md nenalezeny" >&2
-fi
 
 # ---- úklid stagingu --------------------------------------------------------
 echo "==> Čištění build artefaktů a junku"
@@ -143,6 +132,6 @@ echo
 echo "HOTOVO: $OUT ($(du -h "$OUT" | cut -f1))"
 echo "Obsah (top-level):"
 printf '%s\n' "$LISTING" | awk '{print $4}' | grep -v "^$" | grep -v "/" | sed 's/^/    /'
-echo "    + experiments/, simlib/, zone*.md"
+echo "    + experiments/, simlib/"
 echo
 echo "Odevzdává zástupce týmu (${LOGIN_REP}) — jméno archivu: ${ARCHIVE_NAME}"

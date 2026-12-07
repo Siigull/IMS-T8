@@ -20,6 +20,7 @@
 // Experiment flags: --stages --feed-stage --purity --kill-stage --kill-at
 // --repair-at --tbf --ttr --reduct --red-tbf --red-ttr --dy-frac --basket
 // --mach-yield --no-recycle --no-scrap --seed --end --csv
+// --raff-recycle --raff-thresh --raff-rate
 // (see README)
 //////////////////////////////////////////////////////////////////////////////
 
@@ -179,6 +180,13 @@ constexpr double SX_EPS = 1e-6;        // t: blob occupancy epsilon (FP-dust gua
 constexpr double SX_STRIP_OUT_CAP = 1.5; // t REO: product-liquor holding (~6 batches).
                                           // Full tank + full zone-4 store: the strip
                                           // holds its finished batch, the loop backs up.
+
+// E6: raffinate reflux (plan-raffinate-recycle.md). Off by default; the pump
+// is deterministic (no RNG draws), so flag-on runs keep the baseline random
+// sequence and flag-off runs are bit-identical.
+constexpr double RAFF_CYCLE  = 1 * HOUR; // reflux pump cadence
+constexpr double RAFF_RATE_D = 4.0;      // default pump capacity [t liquor/day]
+constexpr double RAFF_THRESH = 0.03;     // stop below pile didymium fraction
 
 //////////////////////////////////////////////////////////////////////////////
 // Zone 4: oxides and metal, precipitation + calcination + reduction.
@@ -373,6 +381,12 @@ struct T_Config {
     double sx_tbf_d         = 45.0;  // mean time between stage failures, days
     double sx_ttr_h         = 24.0;  // median stage repair, hours
     bool   sx_recycle_on    = true;  // route off-spec product back into stage F
+
+    // E6 - raffinate reflux (off by default; --raff-recycle turns it on).
+    // The pump draws no random numbers at all, so the RNG stream is untouched.
+    bool   raff_recycle = false;       // recycle the pile while it carries didymium
+    double raff_thresh  = RAFF_THRESH; // stop below pile didymium fraction (Pr+Nd+Dy)/REO
+    double raff_rate_d  = RAFF_RATE_D; // reflux pump capacity [t liquor/day]
 
     // Zone 4 - the reduction potline
     int    reduct_n  = REDUCT_DEFAULT_N; // furnaces
@@ -1571,6 +1585,49 @@ class SxStrip : public BaseProcess {
     }
 };
 
+// E6 -- optional raffinate reflux (plan-raffinate-recycle.md). Pulls blended
+// slices out of the raffinate pile while it still carries enough didymium to
+// be worth another pass, and returns them to the feed stage's liquor tank --
+// the same "re-enters at stage F" pattern as the off-spec recycle ferry. The
+// gate reads the pile's average didymium fraction: as the cascade strips
+// didymium out of the recycled liquor the fraction falls, and below the
+// threshold the reflux stops, freezing the pile as final (La/Ce) waste.
+// Deliberately deterministic (fixed cadence, no RNG draws): with the flag on
+// the run consumes the baseline random sequence unchanged, and without the
+// flag the process is not even created, so default runs are bit-identical.
+class RaffinateReflux : public BaseProcess {
+  public:
+    const T_Config& cfg;
+    T_Liquor* feed;        // stage F liquor tank - return target
+    double returned = 0.0; // cumulative tons sent back for another pass
+
+    RaffinateReflux(const T_Config& c, T_Liquor* feed_) : cfg(c), feed(feed_) {
+        Priority = P_FERRY3; // same class as the off-spec recycle delivery
+    }
+
+    void Behavior() {
+        for (;;) {
+            double reo = g_raffinate.reo();
+            double dym = g_raffinate.elem[2] + g_raffinate.elem[3] + g_raffinate.elem[4];
+            bool rich = reo > SX_EPS && dym / reo >= cfg.raff_thresh;
+            if (rich) {
+                double want = std::min(cfg.raff_rate_d * RAFF_CYCLE / DAY,
+                                       g_raffinate.tons());
+                // mass_move clamps to the tank's free room; 0 = train is full
+                double got = mass_move(g_raffinate, *feed, want);
+                if (got > 0.0) {
+                    returned += got;
+                    Wait(RAFF_CYCLE);
+                    continue;
+                }
+            }
+            Wait(POLL);
+        }
+    }
+};
+
+static RaffinateReflux* g_raffpump;
+
 // Liquor input to M(0)
 // It is simplified every tick, has enough SLUG.
 class ScrubPump : public BaseProcess {
@@ -2686,6 +2743,13 @@ static void print_report(const T_Config& cfg) {
     Print("  sx     train %.1f t REO | product %.1f t @ %.1f %% | raffinate %.1f t"
           " | offspec recycled %.1f t\n",
           train, prod_reo, 100.0 * purity, raff_reo, g_strip->recycled);
+    if (g_raffpump) { // E6: only exists with --raff-recycle
+        double preo = g_raffinate.reo();
+        double pdym = preo > SX_EPS
+            ? 100.0 * (g_raffinate.elem[2] + g_raffinate.elem[3] + g_raffinate.elem[4]) / preo : 0.0;
+        Print("  raff   reflux returned %.1f t | pile didymium %.2f %% (thresh %.2f)\n",
+              g_raffpump->returned, pdym, cfg.raff_thresh);
+    }
 
     // Zone-4 KPI line: oxide + metal, yields, energy.
     {
@@ -2793,6 +2857,9 @@ static T_Run parse_params(int argc, char** argv) {
         else if (!strcmp(a, "--seed"))       run.seed = atoll(val());
         else if (!strcmp(a, "--end"))        run.end_days = atoll(val());
         else if (!strcmp(a, "--no-recycle")) cfg.sx_recycle_on = false;
+        else if (!strcmp(a, "--raff-recycle")) cfg.raff_recycle = true;
+        else if (!strcmp(a, "--raff-thresh"))  cfg.raff_thresh = atof(val());
+        else if (!strcmp(a, "--raff-rate"))    cfg.raff_rate_d = atof(val());
         else if (!strcmp(a, "--csv"))        run.csv_path = val();
         else {
             fprintf(stderr, "[flags] unknown argument '%s'\n", a);
@@ -2811,6 +2878,14 @@ static T_Run parse_params(int argc, char** argv) {
     }
     if (cfg.sx_purity_target <= 0.0 || cfg.sx_purity_target >= 1.0) {
         fprintf(stderr, "--purity out of range\n");
+        exit(1);
+    }
+    if (cfg.raff_thresh <= 0.0 || cfg.raff_thresh >= 1.0) {
+        fprintf(stderr, "--raff-thresh out of range (0..1)\n");
+        exit(1);
+    }
+    if (cfg.raff_rate_d <= 0.0) {
+        fprintf(stderr, "--raff-rate must be > 0\n");
         exit(1);
     }
     if (cfg.sx_kill_stage > cfg.sx_n) {
@@ -2957,6 +3032,10 @@ int main(int argc, char** argv) {
 
     // PLS pushes straight into feed liquor tank
     g_belt_pls->dst = liq_feed;
+
+    // E6: optional raffinate reflux -- created only when the flag is present,
+    // so a default run stays bit-identical (no calendar events, no RNG draws).
+    if (cfg.raff_recycle) g_raffpump = new RaffinateReflux(cfg, liq_feed);
     
 
     // ###############################################################
