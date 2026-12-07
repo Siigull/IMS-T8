@@ -4,7 +4,7 @@ LaTeX source of the simulation study report
 **„Zpracovatelský řetězec kovů vzácných zemin"**
 (Elena Elsterová, Daniel Pelánek, FIT VUT v Brně).
 
-The document language is Czech; output is `main.pdf` (16 pages).
+The document language is Czech; output is `main.pdf` (17 pages).
 
 ## How to build
 
@@ -53,6 +53,7 @@ placeins.sty      # vendored dependency (see note above)
 FIT_logo.pdf      # title-page logo
 plots/            # included figures (PDF; SVG are sources)
   diagram_chain.pdf   # conceptual diagram of the 5 process zones
+                      # (source: ../../tmp/diagram_chain.dot, graphviz)
   e1_train.pdf        # E1 — cascade inventory over time
   e3_target.pdf       # E3 — purity target vs. production
   e3_purity.pdf       # E3 — purity vs. number of stages

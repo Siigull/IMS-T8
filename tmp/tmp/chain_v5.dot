@@ -1,0 +1,167 @@
+// Koncepční diagram simulačního modelu — zpracovatelský řetězec vzácných zemin
+// Podle ASCII diagramu v README.md (zóny 1–5, kaskáda, převozníky, recyklační smyčky)
+// Layout: hadovité pásy (serpentine), řádky pinované rank=same, levé hrany
+// zarovnány svislým řetězem štítků zón.
+digraph chain {
+
+  graph [rankdir=TB, splines=spline, newrank=true,
+         nodesep=0.24, ranksep=0.40, pad="0.15",
+         fontname="Helvetica", fontsize=10, bgcolor="white"];
+
+  node  [shape=box, style="rounded,filled", fillcolor="#eaf2fb",
+         color="#2f5f8f", penwidth=1.0, fontname="Helvetica", fontsize=10,
+         margin="0.12,0.05", height=0.5];
+
+  edge  [fontname="Helvetica", fontsize=8, color="#555555",
+         arrowsize=0.7, penwidth=0.9];
+
+  // ---- wspólne stylové sady ----
+  // odpad:  fillcolor #f3f3f3, color #9a9a9a, fontcolor #6b6b6b
+  // dodavatel: fillcolor #eaf7ec, color #2e7d32, dashed
+  // převozník: fillcolor #fff8e8, color #c77b00, dashed
+
+  // ================= ZÓNA 1+2 =================
+  zlabA [shape=plaintext, style=filled, fillcolor="#eaf2fb", label="ZÓNA 1+2\nod rudy k PLS",
+         fontsize=12, fontname="Helvetica-Bold", fontcolor="#2f5f8f", color="#b8c9dd"];
+
+  dul     [label="Důl\n(exp. dobývání)"];
+  kamion  [label="Kamion\n(100 t)"];
+  drtic   [label="Drtič\n(U = 87–100 t/h)"];
+  flotace [label="Flotace\n(Tr = 72–88 %)"];
+  rozklad [label="Rozklad\n(HCl, kampaně)"];
+  pls     [label="Zásobník PLS\n(těhotný louh)", fillcolor="#d5e7f8", penwidth=1.4];
+
+  odkaliste [label="Odkaliště\n(odpad)",   fillcolor="#f3f3f3", color="#9a9a9a", fontcolor="#6b6b6b"];
+  kal       [label="Kal\n(residuum)",      fillcolor="#f3f3f3", color="#9a9a9a", fontcolor="#6b6b6b"];
+  hcl       [label="Dodávky HCl (železnice)\nvýpadky — medián ≈ 6 dní",
+             fillcolor="#eaf7ec", color="#2e7d32", style="rounded,filled,dashed", fontsize=9];
+
+  { rank=same; zlabA; dul; kamion; drtic; }
+  { rank=same; pls; rozklad; flotace; odkaliste; }
+  { rank=same; hcl; kal; }
+  hcl -> kal [style=invis, weight=6];
+
+  dul -> kamion;
+  kamion -> drtic;
+  drtic -> flotace  [label="pás"];
+  flotace -> rozklad [label="koncentrát"];
+  rozklad -> pls;
+
+  drtic -> odkaliste [label="odpad", style=dashed, color="#9a9a9a", fontcolor="#8a8a8a"];
+  flotace -> kal [label="residuum", style=dashed, color="#9a9a9a", fontcolor="#8a8a8a"];
+  hcl -> rozklad [label="HCl (kolej)", style=dashed, color="#2e7d32", fontcolor="#2e7d32", constraint=false];
+
+  zlabA -> dul [style=invis, weight=10];
+  pls -> rozklad [style=invis, weight=6];
+  rozklad -> flotace [style=invis, weight=6];
+  flotace -> odkaliste [style=invis, weight=6];
+
+  // ================= ZÓNA 3 =================
+  zlabB [shape=plaintext, style=filled, fillcolor="#f0eaf8", label="ZÓNA 3\nextrakční kaskáda",
+         fontsize=12, fontname="Helvetica-Bold", fontcolor="#7b4fa6", color="#cbb8e0"];
+
+  feed  [label="Vstup PLS\n(stupeň 13)", fillcolor="#d5e7f8", penwidth=1.4];
+  scrub [label="Vymývací sekce\n(scrub, stupně 1–12)", fillcolor="#d5e7f8", penwidth=1.4];
+  wash  [label="Vymývací louh\n(scrub pump)", fillcolor="#eaf7ec", color="#2e7d32", style="rounded,filled,dashed"];
+
+  extrakce     [label="Extrakční sekce\n(stupně 14–32)", fillcolor="#d5e7f8", penwidth=1.4];
+  raffinat     [label="Raffinát (La, Ce)\n— odpad", fillcolor="#f3f3f3", color="#9a9a9a", fontcolor="#6b6b6b"];
+  barren_ferry [label="chudá fáze\n(BARREN_FERRY)", fillcolor="#fff8e8", color="#c77b00", style="rounded,filled,dashed"];
+  recycle_ferry[label="reflux dávky\n(RECYCLE_FERRY)", fillcolor="#fff8e8", color="#c77b00", style="rounded,filled,dashed"];
+
+  loaded_ferry [label="naložená fáze\n(LOADED_FERRY)", fillcolor="#fff8e8", color="#c77b00", style="rounded,filled,dashed"];
+  strip        [label="Strip\n(vymytí didymia)"];
+  check        [label="Kontrola čistoty\n(spec ≥ 99,5 %)", fillcolor="#fff3e0", color="#c77b00"];
+
+  { rank=same; zlabB; feed; scrub; wash; }
+  { rank=same; extrakce; raffinat; barren_ferry; recycle_ferry; }
+  { rank=same; loaded_ferry; strip; check; }
+
+  pls -> feed [label="PLS — pás", color="#1f5fa8", fontcolor="#1f5fa8", minlen=2, penwidth=1.1];
+
+  wash -> scrub [label="čistý louh", color="#1f5fa8", fontcolor="#1f5fa8"];
+  scrub -> feed [color="#1f5fa8"];
+  feed -> scrub [color="#c77b00"];
+
+  feed -> extrakce [color="#1f5fa8"];
+  extrakce -> feed [color="#c77b00", constraint=false];
+  extrakce -> raffinat [label="odpad", style=dashed, color="#9a9a9a", fontcolor="#8a8a8a"];
+  barren_ferry -> extrakce [label="chudá fáze\n(cirkulace)", color="#c77b00", fontcolor="#c77b00"];
+  strip -> barren_ferry [color="#c77b00", constraint=false];
+  check -> recycle_ferry [label="pod specifikací", style=dashed, color="#c62828", fontcolor="#c62828", constraint=false];
+  recycle_ferry -> feed [label="reflux", style=dashed, color="#c62828", fontcolor="#c62828", constraint=false];
+
+  scrub -> loaded_ferry [color="#c77b00", minlen=2];
+  loaded_ferry -> strip [color="#c77b00"];
+  strip -> check [label="didymový louh", color="#1f5fa8", fontcolor="#1f5fa8"];
+
+  zlabB -> feed [style=invis, weight=10];
+
+  // ================= ZÓNA 4 =================
+  zlabC [shape=plaintext, style=filled, fillcolor="#fbf3e4", label="ZÓNA 4\noxidy a kov",
+         fontsize=12, fontname="Helvetica-Bold", fontcolor="#b26a00", color="#e0c9a0"];
+
+  oxsup   [label="Dodavatel\nšťavelanu", fillcolor="#eaf7ec", color="#2e7d32", style="rounded,filled,dashed"];
+  precip  [label="Srážení šťavelanem\n(oxalátový koláč)"];
+  calcine [label="Kalcinace\n(oxid didymia)"];
+
+  ingot [label="Kovové ingoty\n(didymium)", fillcolor="#d5e7f8", penwidth=1.4];
+  furn  [label="Redukční pece ×3\n(metalotermická)"];
+  effl  [label="Eflovent\n— odpad", fillcolor="#f3f3f3", color="#9a9a9a", fontcolor="#6b6b6b"];
+
+  slag [label="Struska\n— odpad", fillcolor="#f3f3f3", color="#9a9a9a", fontcolor="#6b6b6b"];
+
+  { rank=same; zlabC; oxsup; precip; calcine; }
+  { rank=same; ingot; furn; effl; }
+  { rank=same; slag; }
+
+  check -> precip [label="dávka ve specifikaci", color="#1f5fa8", fontcolor="#1f5fa8"];
+
+  oxsup -> precip [label="šťavelan"];
+  precip -> calcine [label="koláč"];
+  calcine -> furn [label="oxid"];
+
+  furn -> ingot [label="didymium"];
+  precip -> effl [label="eflovent", style=dashed, color="#9a9a9a", fontcolor="#8a8a8a"];
+  furn -> slag [label="struska", style=dashed, color="#9a9a9a", fontcolor="#8a8a8a"];
+
+  zlabC -> oxsup [style=invis, weight=10];
+
+  // ================= ZÓNA 5 =================
+  zlabD [shape=plaintext, style=filled, fillcolor="#eaf6ec", label="ZÓNA 5\nvýroba magnetů",
+         fontsize=12, fontname="Helvetica-Bold", fontcolor="#2e7d32", color="#a8d0b0"];
+
+  alloy  [label="Slitinová pec\n(VIM, lití pásů)"];
+  mill   [label="Mletí + lisování\n(prášek)"];
+  sinter [label="Spékací pece ×2\n(vakuum)"];
+
+  mach    [label="Obrábění\n(šrot 20–30 %)"];
+  magnets [label="Magnety NdFeB\n(produkt)", fillcolor="#e6f4ea", color="#1e7a34", penwidth=1.6];
+  scrap   [label="Loužení šrotu\n(SCRAP_LOOP)", fillcolor="#fdeee6", color="#d84315", style="rounded,filled,dashed"];
+  dysup   [label="Dodavatel Dy\n(import, ≈ 1 měsíc)", fillcolor="#eaf7ec", color="#2e7d32", style="rounded,filled,dashed"];
+
+  { rank=same; zlabD; alloy; mill; sinter; }
+  { rank=same; dysup; magnets; mach; scrap; }
+  dysup -> magnets [style=invis, weight=6];
+  magnets -> mach [style=invis, weight=6];
+
+  ingot -> alloy [label="ingoty", minlen=2];
+
+  alloy -> mill [label="pásy slitiny"];
+  mill -> sinter [label="čepy"];
+
+  sinter -> mach [label="bloky"];
+  mach -> magnets;
+  sinter -> scrap [label="šrot", style=dashed, color="#d84315", fontcolor="#d84315"];
+  mach -> scrap [style=dashed, color="#d84315"];
+  alloy -> scrap [label="šrot z lití", style=dashed, color="#d84315", fontcolor="#d84315"];
+  scrap -> alloy [label="didymový louh", style=dashed, color="#d84315", fontcolor="#d84315", constraint=false];
+  dysup -> alloy [label="Dy", style=dashed, color="#2e7d32", fontcolor="#2e7d32", constraint=false];
+
+  zlabD -> alloy [style=invis, weight=10];
+
+  // ---- zarovnání pásmdoleva: svislý řetěz štítků ----
+  zlabA -> zlabB [style=invis, minlen=3, weight=50];
+  zlabB -> zlabC [style=invis, minlen=3, weight=50];
+  zlabC -> zlabD [style=invis, minlen=3, weight=50];
+}

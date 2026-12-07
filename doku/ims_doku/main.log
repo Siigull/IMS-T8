@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024) (preloaded format=pdflatex 2024.10.15)  7 DEC 2026 14:39
+This is pdfTeX, Version 3.141592653-2.6-1.40.26 (TeX Live 2024) (preloaded format=pdflatex 2024.10.15)  7 DEC 2026 17:33
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -608,6 +608,10 @@ Package pdftex.def Info: plots/e5_rampup.pdf  used on input line 528.
 LaTeX2e <2023-11-01> patch level 1
 L3 programming layer <2024-02-20>
  ***********
+
+
+LaTeX Warning: Label(s) may have changed. Rerun to get cross-references right.
+
 Package rerunfilecheck Info: File `main.out' has not changed.
 (rerunfilecheck)             Checksum: 66108EA39A2BAB7EDFE17F442EB1E63B;4980.
  ) 
@@ -629,7 +633,7 @@ exmf-dist/fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2024basic/texmf-
 dist/fonts/type1/public/lm/lmsy10.pfb></usr/local/texlive/2024basic/texmf-dist/
 fonts/type1/public/lm/lmtt10.pfb></usr/local/texlive/2024basic/texmf-dist/fonts
 /type1/public/lm/lmtti10.pfb>
-Output written on main.pdf (16 pages, 443619 bytes).
+Output written on main.pdf (16 pages, 443621 bytes).
 PDF statistics:
  723 PDF objects out of 1000 (max. 8388607)
  365 compressed objects within 4 object streams

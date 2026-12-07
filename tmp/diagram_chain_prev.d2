@@ -1,0 +1,192 @@
+# Koncepční diagram simulačního modelu — zpracovatelský řetězec vzácných zemin
+# d2 verze (pro play.d2lang.com). POZNÁMKA: d2 rozvržení řídí automatický layout
+# (dagre) — nemůže reprodukovat hadovité pásy jako graphviz verze
+# (tmp/diagram_chain.dot), ze které vznikl PDF diagram v doku.
+direction: down
+
+zlabA: "ZÓNA 1+2 — od rudy k PLS" {
+  style: { font-color: "#2f5f8f"; bold: true; fill: "#eaf2fb" }
+}
+zlabB: "ZÓNA 3 — extrakční kaskáda (srdce závodu)" {
+  style: { font-color: "#7b4fa6"; bold: true; fill: "#f0eaf8" }
+}
+zlabC: "ZÓNA 4 — oxidy a kov" {
+  style: { font-color: "#b26a00"; bold: true; fill: "#fbf3e4" }
+}
+zlabD: "ZÓNA 5 — výroba magnetů" {
+  style: { font-color: "#2e7d32"; bold: true; fill: "#eaf6ec" }
+}
+
+# ===== Zóna 1+2 =====
+dul: "Důl\n(exp. dobývání)"
+kamion: "Kamion\n(100 t)"
+drtic: "Drtič\n(U = 87–100 t/h)"
+flotace: "Flotace\n(Tr = 72–88 %)"
+rozklad: "Rozklad\n(HCl, kampaně)"
+pls: "Zásobník PLS\n(těhotný louh)" {
+  style: { fill: "#d5e7f8"; stroke-width: 2 }
+}
+odkaliste: "Odkaliště\n(odpad)" {
+  style: { fill: "#f3f3f3"; stroke: "#9a9a9a"; font-color: "#6b6b6b" }
+}
+kal: "Kal\n(residuum)" {
+  style: { fill: "#f3f3f3"; stroke: "#9a9a9a"; font-color: "#6b6b6b" }
+}
+hcl: "Dodávky HCl (železnice)\nvýpadky — medián ≈ 6 dní" {
+  style: { fill: "#eaf7ec"; stroke: "#2e7d32"; stroke-dash: 3; font-size: 22 }
+}
+
+dul -> kamion
+kamion -> drtic
+drtic -> flotace: "pás"
+flotace -> rozklad: "koncentrát"
+rozklad -> pls
+drtic -> odkaliste: "odpad" {
+  style: { stroke: "#9a9a9a"; stroke-dash: 3; font-color: "#8a8a8a" }
+}
+flotace -> kal: "residuum" {
+  style: { stroke: "#9a9a9a"; stroke-dash: 3; font-color: "#8a8a8a" }
+}
+hcl -> rozklad: "HCl (kolej)" {
+  style: { stroke: "#2e7d32"; stroke-dash: 3; font-color: "#2e7d32" }
+}
+
+# ===== Zóna 3 =====
+feed: "Vstup PLS\n(stupeň 13)" {
+  style: { fill: "#d5e7f8"; stroke-width: 2 }
+}
+scrub: "Vymývací sekce\n(scrub, stupně 1–12)" {
+  style: { fill: "#d5e7f8"; stroke-width: 2 }
+}
+wash: "Vymývací louh\n(scrub pump)" {
+  style: { fill: "#eaf7ec"; stroke: "#2e7d32"; stroke-dash: 3 }
+}
+extrakce: "Extrakční sekce\n(stupně 14–32)" {
+  style: { fill: "#d5e7f8"; stroke-width: 2 }
+}
+raffinat: "Raffinát (La, Ce)\n— odpad" {
+  style: { fill: "#f3f3f3"; stroke: "#9a9a9a"; font-color: "#6b6b6b" }
+}
+loaded_ferry: "naložená fáze\n(LOADED_FERRY)" {
+  style: { fill: "#fff8e8"; stroke: "#c77b00"; stroke-dash: 3 }
+}
+strip: "Strip\n(vymytí didymia)"
+check: "Kontrola čistoty\n(spec ≥ 99,5 %)" {
+  style: { fill: "#fff3e0"; stroke: "#c77b00" }
+}
+recycle_ferry: "reflux dávky\n(RECYCLE_FERRY)" {
+  style: { fill: "#fff8e8"; stroke: "#c77b00"; stroke-dash: 3 }
+}
+barren_ferry: "chudá fáze\n(BARREN_FERRY)" {
+  style: { fill: "#fff8e8"; stroke: "#c77b00"; stroke-dash: 3 }
+}
+
+pls -> feed: "PLS — pás" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+wash -> scrub: "čistý louh" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+scrub -> feed: "vodná fáze" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+feed -> scrub: "organická fáze" {
+  style: { stroke: "#c77b00"; font-color: "#c77b00" }
+}
+feed -> extrakce: "vodná fáze" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+extrakce -> feed: "organická fáze" {
+  style: { stroke: "#c77b00"; font-color: "#c77b00" }
+}
+extrakce -> raffinat: "odpad" {
+  style: { stroke: "#9a9a9a"; stroke-dash: 3; font-color: "#8a8a8a" }
+}
+scrub -> loaded_ferry {
+  style: { stroke: "#c77b00" }
+}
+loaded_ferry -> strip {
+  style: { stroke: "#c77b00" }
+}
+strip -> check: "didymový louh" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+strip -> barren_ferry {
+  style: { stroke: "#c77b00" }
+}
+barren_ferry -> extrakce: "chudá fáze\n(cirkulace)" {
+  style: { stroke: "#c77b00"; font-color: "#c77b00" }
+}
+check -> recycle_ferry: "pod specifikací" {
+  style: { stroke: "#c62828"; stroke-dash: 3; font-color: "#c62828" }
+}
+recycle_ferry -> feed: "reflux" {
+  style: { stroke: "#c62828"; stroke-dash: 3; font-color: "#c62828" }
+}
+
+# ===== Zóna 4 =====
+oxsup: "Dodavatel\nšťavelanu" {
+  style: { fill: "#eaf7ec"; stroke: "#2e7d32"; stroke-dash: 3 }
+}
+precip: "Srážení šťavelanem\n(oxalátový koláč)"
+calcine: "Kalcinace\n(oxid didymia)"
+ingot: "Kovové ingoty\n(didymium)" {
+  style: { fill: "#d5e7f8"; stroke-width: 2 }
+}
+furn: "Redukční pece ×3\n(metalotermická)"
+effl: "Eflovent\n— odpad" {
+  style: { fill: "#f3f3f3"; stroke: "#9a9a9a"; font-color: "#6b6b6b" }
+}
+slag: "Struska\n— odpad" {
+  style: { fill: "#f3f3f3"; stroke: "#9a9a9a"; font-color: "#6b6b6b" }
+}
+
+check -> precip: "dávka ve specifikaci" {
+  style: { stroke: "#1f5fa8"; font-color: "#1f5fa8" }
+}
+oxsup -> precip: "šťavelan"
+precip -> calcine: "koláč"
+calcine -> furn: "oxid"
+furn -> ingot: "didymium"
+precip -> effl: "eflovent" {
+  style: { stroke: "#9a9a9a"; stroke-dash: 3; font-color: "#8a8a8a" }
+}
+furn -> slag: "struska" {
+  style: { stroke: "#9a9a9a"; stroke-dash: 3; font-color: "#8a8a8a" }
+}
+
+# ===== Zóna 5 =====
+alloy: "Slitinová pec\n(VIM, lití pásů)"
+mill: "Mletí + lisování\n(prášek)"
+sinter: "Spékací pece ×2\n(vakuum)"
+mach: "Obrábění\n(šrot 20–30 %)"
+magnets: "Magnety NdFeB\n(produkt)" {
+  style: { fill: "#e6f4ea"; stroke: "#1e7a34"; stroke-width: 2 }
+}
+scrap: "Loužení šrotu\n(SCRAP_LOOP)" {
+  style: { fill: "#fdeee6"; stroke: "#d84315"; stroke-dash: 3 }
+}
+dysup: "Dodavatel Dy\n(import, ≈ 1 měsíc)" {
+  style: { fill: "#eaf7ec"; stroke: "#2e7d32"; stroke-dash: 3 }
+}
+
+ingot -> alloy: "ingoty"
+dysup -> alloy: "Dy" {
+  style: { stroke: "#2e7d32"; stroke-dash: 3; font-color: "#2e7d32" }
+}
+alloy -> mill: "pásy slitiny"
+mill -> sinter: "čepy"
+sinter -> mach: "bloky"
+mach -> magnets
+alloy -> scrap {
+  style: { stroke: "#d84315"; stroke-dash: 3 }
+}
+sinter -> scrap {
+  style: { stroke: "#d84315"; stroke-dash: 3 }
+}
+mach -> scrap {
+  style: { stroke: "#d84315"; stroke-dash: 3 }
+}
+scrap -> alloy: "didymový louh" {
+  style: { stroke: "#d84315"; stroke-dash: 3; font-color: "#d84315" }
+}

@@ -1,0 +1,7 @@
+digraph g {
+  {rank=same; a; b; c; d;}
+  b -> d [label="real"];
+  x -> a [style=invis, weight=100];
+  a -> c [style=invis, weight=100];
+  y -> d;
+}
