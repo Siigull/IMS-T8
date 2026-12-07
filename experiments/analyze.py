@@ -197,10 +197,15 @@ def cmd_e3(d):
           "(a) počet stupňů N, cíl 0.995, recyklace ZAP:")
     table(lambda r: not r["norecyc"] and r["run"].startswith("target"),
           "(b) cílová čistota při N=32, recyklace ZAP:")
-    table(lambda r: r["norecyc"],
+    table(lambda r: r["norecyc"] and r["run"].startswith("norecyc"),
           "(c) křivka purity(N) — recyklace VYP (čistota, kterou dá samotná kaskáda):")
+    table(lambda r: r["run"].startswith("feedstage"),
+          "(d) kontrolní: posun vstupního stupně F (N=32, recyklace VYP):")
+    table(lambda r: r["run"].startswith("seed"),
+          "(e) robustnost: opakování (a) se seedy 1-3, cíl 0.995, recyklace ZAP:")
 
-    curve = sorted((int(r["N"]), r["purity"]) for r in rows if r["norecyc"])
+    curve = sorted((int(r["N"]), r["purity"]) for r in rows
+                   if r["norecyc"] and r["run"].startswith("norecyc"))
     if curve:
         print("\n  minimální N pro dosažení čistoty (z křivky (c)):")
         for tgt in (0.99, 0.995):

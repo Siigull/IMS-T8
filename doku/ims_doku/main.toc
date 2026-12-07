@@ -15,7 +15,7 @@
 \contentsline {subsection}{\numberline {3.3}Zjednodušení}{6}{subsection.3.3}%
 \contentsline {subsection}{\numberline {3.4}Implementace modelu}{7}{subsection.3.4}%
 \contentsline {subsection}{\numberline {3.5}Spuštění}{7}{subsection.3.5}%
-\contentsline {section}{\numberline {4}Experimenty}{8}{section.4}%
+\contentsline {section}{\numberline {4}Provedené experimenty}{8}{section.4}%
 \contentsline {subsection}{\numberline {4.1}Postup experimentování}{8}{subsection.4.1}%
 \contentsline {subsection}{\numberline {4.2}Experiment 1 -- doba průchodu kaskádou}{8}{subsection.4.2}%
 \contentsline {subsection}{\numberline {4.3}Experiment 2 -- výpad stupně uprostřed kaskády}{9}{subsection.4.3}%
@@ -23,5 +23,5 @@
 \contentsline {subsection}{\numberline {4.5}Experiment 4 -- pětiletní provoz: růst skladu nechtěných prvků}{11}{subsection.4.5}%
 \contentsline {subsection}{\numberline {4.6}Experiment 5 -- náběh závodu z nuly}{12}{subsection.4.6}%
 \contentsline {subsection}{\numberline {4.7}Experiment 6 -- recyklace raffinátu}{13}{subsection.4.7}%
-\contentsline {section}{\numberline {5}Závěr}{15}{section.5}%
+\contentsline {section}{\numberline {5}Závěr studie}{15}{section.5}%
 \contentsline {section}{Příloha --- detailní koncepční diagram modelu}{16}{section*.2}%

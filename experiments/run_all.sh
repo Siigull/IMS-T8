@@ -67,6 +67,22 @@ for N in 24 28 32 36 40 48; do
     run "$EXP/e3_purity_stages/norecyc_$N" \
         --end 200 --stages "$N" --no-recycle --csv "$EXP/e3_purity_stages/norecyc_$N/data.csv"
 done
+# (d) kontrolní běhy: posun vstupního stupně F — čistotu řídí délka vymývací
+#     sekce (scrub 1..F-1), nikoli celkový počet stupňů (viz studie, E3)
+for F in 8 18; do
+    run "$EXP/e3_purity_stages/feedstage$F" \
+        --end 200 --stages 32 --no-recycle --feed-stage "$F" \
+        --csv "$EXP/e3_purity_stages/feedstage$F/data.csv"
+done
+# (e) robustnost: opakování konfigurace (a) se seedy 1-3 — odhad rozptylu
+#     produkce za 200denní okno mezi běhy
+for S in 1 2 3; do
+    for N in 32 36 40 48; do
+        run "$EXP/e3_purity_stages/seed${S}_n$N" \
+            --end 200 --stages "$N" --seed "$S" \
+            --csv "$EXP/e3_purity_stages/seed${S}_n$N/data.csv"
+    done
+done
 python3 "$EXP/analyze.py" e3 "$EXP/e3_purity_stages" | tee "$EXP/e3_purity_stages/summary.txt"
 
 echo

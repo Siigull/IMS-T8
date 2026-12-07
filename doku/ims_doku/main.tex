@@ -139,7 +139,10 @@ materiálu, aby dostal jednu tunu žádaného didymia (viz experiment E4).
 Bastnásitová ruda s obsahem $\approx$ 8 \% REO se drtí a upravuje
 \textbf{flotací} na koncentrát (komerční pásmo 40--60 \% REO \cite{xie,impc}). Důl pracuje
 v souvislém režimu: rypadlo nakládá kamiony, drtič a mlýn běží kontinuálně,
-flotace v kampaních. Typická výtěžnost flotace je 70--85 \% \cite{xie,impc}. Model
+flotace v kampaních. Výtěžnost flotace: současný provoz Mountain Passu dosáhl
+66{,}8 \% (2020) resp.\ 69{,}8 \% (2021), designová křivka vrcholí na 70 \%
+a historický provoz závodu se pohyboval mezi 68 a 80 \% \cite{sec}; přehled
+úpravy bastnásitu udává pro Molycorp 60--70 \% \cite{impc}. Model
 zónu zjednodušuje na důl $\rightarrow$ kamion $\rightarrow$ drtič $\rightarrow$
 pás $\rightarrow$ flotaci s mezisklady; odpad jde na odkaliště.
 
@@ -251,7 +254,7 @@ tabulka~\ref{tab:rozdeleni}.
 interval těžby rudy & Exponenciální & střed 10 h & SHO příchody \\ \hline
 velikost vytěžené dávky & Rovnoměrné & 80--120 t & variabilita rypadel \\ \hline
 obsah REO v rudě & Normální (AR(1)) & střed 8 \%, $\sigma$ 0{,}5 \%, $\varphi$ 0{,}92 & sousední dávky pocházejí z téhož místa ložiska (vykazují prostorovou autokorelaci) \\ \hline
-výtěžnost flotace & Trojúhelníkové & 72/80/88 \% & rozsah dle \cite{xie} \\ \hline
+výtěžnost flotace & Trojúhelníkové & 72/80/88 \% & reálný provoz 66{,}8--69{,}8 \% \cite{sec}; 88 \% = optimistická horní mez \\ \hline
 doba cyklu rozkladu & Trojúhelníkové & 1{,}0/1{,}6/2{,}4 t/h & úzké, ale ne deterministické \\ \hline
 mezidobí disrupce H$_2$SO$_4$ & Exponenciální & střed 120 d & SHO poruch \\ \hline
 délka disrupce H$_2$SO$_4$ & Lognormální & medián 6 d, $\sigma$ 0{,}6 & pravostranně zešikmené výpadky \\ \hline
@@ -282,8 +285,9 @@ Zjednodušení jsou záměrná a vedou k čitelnému modelu:
     před kaskádou) je nahrazena separací přímo v kaskádě,
     \item \textbf{parametry úpravy} leží na okrajích reálných pásem: koncentrát
     55 \% REO (spodní polovina komerčního pásma 40--60 \%; Mountain Pass prodává
-    $\approx$ 60 \% \cite{sec}) a výtěžnost flotace Triag(72/80/88 \%) na horní
-    hraně literatury (70--85 \%; reálný Mountain Pass naměřil 67--70 \% \cite{sec}),
+    $\approx$ 60 \% \cite{sec}) a výtěžnost flotace Triag(72/80/88 \%) záměrně
+    nad reálným provozem (Mountain Pass naměřil 66{,}8--69{,}8 \%, designová
+    křivka vrcholí na 70 \%, historický provoz dosáhl až 80 \% \cite{sec}),
     \item \textbf{rozdíl proti Mountain Pass v chemii rozkladu}: tam se koncentrát
     po kalcinaci louží HCl a většina Ce se odmítá už při loužení, takže do
     extrakčních kaskád vstupuje odlehčený proud; model se drží síranové cesty
@@ -340,12 +344,14 @@ Všechny experimenty lze přehrát skriptem \texttt{experiments/run\_all.sh};
 výstupy (denní CSV, konzolové reporty, manifesty s přesnými příkazy a verzí
 kódu) jsou uloženy v adresáři \texttt{experiments/}.
 
-\section{Experimenty}
+\section{Provedené experimenty}
 
 \subsection{Postup experimentování}
 S modelem bylo provedeno celkem šest experimentů. Všechny běhy jsou
-\textbf{deterministické} (seed 440), takže každé uvedené číslo lze přehrát;
-data jsou v \texttt{experiments/} (CSV + konzolové výstupy + manifesty).
+\textbf{deterministické} (výchozí seed 440), takže každé uvedené číslo lze
+přehrát; data jsou v \texttt{experiments/} (CSV + konzolové výstupy +
+manifesty). Klíčové konfigurace experimentu E3 jsou navíc zopakovány
+s seedy 1--3 pro odhad rozptylu mezi běhy (tab.~\ref{tab:e3seed}).
 Sledovanými metrikami jsou zásoba a složení kaskády, produkce
 a čistota vyhovujících dávek, množství recyklovaného nevyhovujícího materiálu, hladina
 raffinátu po prvcích a doby reakce na poruchy.
@@ -417,7 +423,9 @@ přenáší až do zóny 1 (odkaliště roste, rozklad stojí).
 Třetí experiment ukazuje, kolik stupňů je potřeba k dosažení vyšší čistoty
 produktu.
 
-Tři sady běhů po 200 dnech (konfigurace v manifestech):
+Tři sady běhů po 200 dnech (konfigurace v manifestech), doplněné o kontrolní
+běhy s posunutým vstupním stupněm (sada d) a opakování se seedy 1--3
+(sada e, robustnost):
 
 \begin{table}[ht]
 \centering
@@ -475,7 +483,7 @@ Tři sady běhů po 200 dnech (konfigurace v manifestech):
 \end{figure}
 
 \textbf{Interpretace:} Nárůst počtu stupňů při zachovaném vstupu (tab.~\ref{tab:e3a})
-produkci naopak snižuje: delší kaskáda pojme více materiálu (na konci
+má produkci spíše snižovat: delší kaskáda pojme více materiálu (na konci
 200denního okna drží N~$=$~48 v kaskádě 244 t REO oproti 140 t při
 N~$=$~32), takže větší část materiálu zůstává vázána v rozpracování
 a prodlužuje se doba průchodu; více stupňů navíc znamená i více míst
@@ -483,11 +491,50 @@ s nezávislými poruchami (mezidobí poruch 45 dní na stupeň). Zvýšení pož
 z 0{,}995 na 0{,}999 (o 0{,}4 procentního bodu) sníží produkci
 \textbf{na jednu osminu}
 (0{,}57 $\rightarrow$ 0{,}07 t/d) a znásobí recyklované množství.
-Kaskáda sama (bez recyklace) se pohybuje kolem 98{,}4--99{,}2 \% bez jasného
-nárůstu s N v testovaném rozsahu -- samotné přidávání stupňů v této
-konfiguraci čistotu 99{,}5 \% nezajistí; \textbf{požadovanou čistotu drží až recyklační
-smyčka} (nevyhovující dávky se vrací na vstup). To odpovídá průmyslové praxi, kdy
-se počet stupňů dimenzuje podle separačního faktoru a refluxu \cite{xie}: požadovaná čistota se v závodu zajišťuje kombinací počtu stupňů a recyklace, nikoli stupni samotnými.
+
+Klesající křivku (c) proto nečtěme jako \uv{více stupňů $=$ horší čistota},
+nýbrž jako důsledek geometrie kaskády: vstupní (feed) stupeň je fixní na
+pozici $F = 13$, takže přidané stupně rozšiřují \textbf{extrakční} sekci
+(stupy $F$ až $N$; zvyšují záchyt všech prvků, tedy i množství ceria
+nabraného do organické fáze), nikoli \textbf{vymývací} sekci (stupy
+$1$ až $F{-}1$), která čistotu produktu určuje; pevně dlouhý scrub pak
+navyšované cerium neumyje celé a to prochází do produktu. Kontrolní běhy
+(\texttt{feedstage8}/\texttt{feedstage18}, $N = 32$, bez recyklace) to
+potvrzují: posun vstupního stupně z 13 na 18 -- pět stupňů navíc
+ve vymývací sekci -- zvýšil čistotu samotné kaskády z 98{,}87 na 99{,}79 \%,
+takže cíl 99{,}5 \% dosáhne i bez recyklační smyčky; zkrácení na 8 ji
+naopak sesadilo na 93{,}74 \%. Odpověď na otázku zadání (\uv{kolik stupňů
+navíc je potřeba}) tedy zní: při pevné pozici vstupního stupně žádný počet
+navíc čistotu 99{,}5 \% nezajistí (tu drží recyklace nevyhovujících dávek
+na vstup); lze-li vstupní stupeň posunout, stačí $\approx$ 5 stupňů navíc
+ve vymývací sekci. To odpovídá průmyslové praxi, kdy se kaskáda dimenzuje
+podle separačních faktorů a refluxu \cite{xie}: čistotu zajišťuje kombinace
+vymývací sekce, refluxu a recyklace, nikoli celkový počet stupňů.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{|r|r|r|r|r|}
+\hline
+ & \multicolumn{4}{c|}{\textbf{produkt [t]}} \\ \hline
+\textbf{N} & \textbf{seed 1} & \textbf{seed 2} & \textbf{seed 3} & \textbf{seed 440} \\ \hline
+32 & 77{,}0 & 67{,}2 & 117{,}2 & 114{,}5 \\ \hline
+36 & 128{,}9 & 54{,}9 & 53{,}1 & 56{,}7 \\ \hline
+40 & 122{,}3 & 24{,}6 & 113{,}4 & 103{,}8 \\ \hline
+48 & 118{,}8 & 8{,}0 & 58{,}7 & 52{,}5 \\ \hline
+\end{tabular}
+\caption{E3 -- robustnost: opakování sady (a) se seedy 1--3; sloupec 440 je
+tab.~\ref{tab:e3a}. Čistota všech 16 běhů: 99{,}5--99{,}7 \%}
+\label{tab:e3seed}
+\end{table}
+
+\textbf{Robustnost:} protože poruchy a příchody materiálu jsou náhodné,
+je produkce za 200denní okno citlivá na seed (tab.~\ref{tab:e3seed}):
+rozptyl přesahuje řád (N~$=$~48: 8--119 t) a pořadí konfigurací se mezi
+seedy překlápí (N~$=$~36 vs.\ N~$=$~40: u seedu 440 roste, u 1 a 2 klesá).
+Tabulky (a) proto chápejte jako jeden tah z rozptylu, nikoli hladký trend;
+robustní jsou čistota (99{,}5--99{,}7 \% ve všech 16 bězích) a průměrně
+nejhorší produkce N~$=$~48 ($\approx$ 60 t oproti $\approx$ 73--94 t
+ostatních konfigurací).
 
 \subsection{Experiment 4 -- pětiletní provoz: růst skladu nechtěných prvků}
 Čtvrtý experiment sleduje dlouhodobý provoz a růst skladu prvků, o které
@@ -528,7 +575,27 @@ jestli ho lze srazit levnou recyklací raffinátu, zkoumá E6. Ekonomicky to
 znamená, že cena
 didymia ($\approx$ 70 \$/kg \cite{usgs}) musí pokrýt náklady na vytěžení, úpravu
 a uložení $\approx$ 16$\times$ větší hmoty téměř bezcenného materiálu
-(La 1 \$/kg, Ce 1{,}7 \$/kg \cite{usgs}). Sklad nechtěných prvků roste
+(La 1 \$/kg, Ce 1{,}7 \$/kg \cite{usgs}).
+
+Z pohledu zadání (\uv{vyhodnoťte, jaká skladba poptávky by závod učinila
+ziskovým}) z toho plyne následující jednotková aritmetika. Z doprovodných
+16 t odpadu na 1 t prodejního didymia připadá $\approx$ 14{,}2 t na La/Ce
+(hmotnostní poměr $\approx$ 2:3) -- tržní hodnota při 1{,}00 resp.\ 1{,}71
+\$/kg \cite{usgs} je jen $\approx$ 20\,000 \$ -- a $\approx$ 1{,}8 t na
+didymium ztracené výtěžností; při záchytu $\approx$ 90 \% v reálných
+závodech \cite{sec} by tato hmota (potenciál $\approx$ 125\,000 \$ při
+70 \$/kg) byla produktem, což z výtěžnosti činí hlavní hodnotovou rezervu
+závodu. I při \textbf{úplné} uplatnitelnosti La/Ce za dnešních cen by
+vedlejší produkty přidaly jen $\approx$ 29 \% příjmů k 70\,000 \$ za tunu
+didymia; aby samotné La/Ce nesly srovnatelnou hodnotu, musely by stát
+$\approx$ 4{,}9 \$/kg, tj.\ $\approx$ 3{,}4$\times$ dnešní cenu. Dlouhodobé
+cenové prognózy CRU z prefizibilitní studie (PrNd oxid 95, Ce chlorid 4{,}4,
+La karbonát 1{,}4 \$/kg \cite{sec}) poměr nepřeklápí -- La/Ce zůstávají
+zhruba na polovině příjmů didymia. Ziskovost závodu tedy podmiňuje skladba
+poptávky, která reálně uplatní La a Ce (katalyzátory, sklo, leštění -- v USA
+dnes hlavní domácí použití \cite{usgs}), případně výrazně vyšší cena
+didymia; samotné snížení odpadových nákladů k překlopení nestačí.
+Sklad nechtěných prvků roste
 $\approx$ 4 kt/rok bez nasycení -- dlouhodobý problém reálných výrobců
 (haldy La/Ce).
 
@@ -557,7 +624,17 @@ Každý běh modelu startuje s prázdnými sklady; roční běh ukazuje:
 
 \textbf{Interpretace:} Čas od \uv{rozhodnutí} (prázdné sklady) k první
 dodávce je v modelu $\approx$ 2 měsíce čistě materiálového naplnění kaskády;
-to je dolní mez. V reálném provozu je tato doba řádově delší, protože samotná výstavba separační kapacity trvá roky. Model však ukazuje, že i po dokončení stavby potřebuje závod přibližně 60 dní k ustálení profilu čistoty ve 120 tunách materiálu v kaskádě, což nelze urychlit žádným řízením.
+to je dolní mez. V reálném světě tuto materiálovou dobu převažuje výstavba:
+podle prefizibilitní studie \cite{sec} trvá i \emph{rekomise} stávající
+separační linky na Mountain Passu (modifikace za 210 mil.\ \$, 2021--2022)
+dlouho: od akvizice závodu firmou MP Materials (2017 \cite{sec}) uplynulo
+k prvnímu prodeji separovaných produktů (provoz separace ke konci 2022,
+prodej od 2023) $\approx$ 6 let a k plné kapacitě $\approx$ 8 let --
+studie předpokládá McNultyho rampu typu 2 s dotací 50/90/100 \% koncentrátu
+v letech 2023--2025. A jde o brownfield projekt na existující lokalitě;
+nová lokalita trvá déle. Model však ukazuje, že i po dokončení stavby
+potřebuje závod přibližně 60 dní k ustálení profilu čistoty ve 120 tunách
+materiálu v kaskádě, což nelze urychlit žádným řízením.
 
 \subsection{Experiment 6 -- recyklace raffinátu}
 Poslední experiment navazuje na interpretaci E4: přibližně 65 \% vstupního Pr a
@@ -620,11 +697,11 @@ závody proto raffinát první kaskády pouštějí do druhé kaskády s jinou c
 nebo odmítají Ce už při loužení (Mountain Pass \cite{sec}) -- obojí je v modelu
 záměrně mimo rozsah. Za druhé, poměr $\approx$ 16:1 z E4 je \textbf{horní
 (konzervativní) odhad}: při reálné výtěžnosti $\approx$ 90 \% by činil
-$\approx$ 6:1. Hlavní teze zadání to neutahuje -- geologie bastnásitu sama dává
+$\approx$ 6:1. Hlavní teze zadání to nevyvrací -- geologie bastnásitu sama dává
 $\approx$ 5{,}2 t nechtěných prvků na 1 t didymia, a i dokonalá recyklace by
 růst haldy La/Ce zastavit nemohla.
 
-\section{Závěr}
+\section{Závěr studie}
 Model zpracovatelského řetězce vzácných zemin věrně zachycuje strukturu
 průmyslového procesu (flotace $\rightarrow$ kyselý rozklad $\rightarrow$
 protiproudá extrakční kaskáda s vymývací sekcí a recyklací $\rightarrow$ oxidy
@@ -644,8 +721,9 @@ $\rightarrow$ redukce $\rightarrow$ NdFeB magnety) a experimenty na něm provede
     samotnými.
     \item \textbf{Ekonomika koše}: na tunu žádaného didymia vzniká
     $\approx$ 16 t nechtěných prvků (za 5 let celkem 20{,}2 kt) -- při cenách dle USGS musí
-    didymium ($\approx$ 70 \$/kg) pokrýt náklady celého zbytku řetězce; 
-    závod by proto uživila jen taková skladba poptávky, 
+    didymium ($\approx$ 70 \$/kg) pokrýt náklady celého zbytku řetězce;
+    i plná uplatnitelnost La/Ce za dnešních cen přidá jen $\approx$ 29 \%
+    příjmů (rozbor v E4); závod by proto uživila jen taková skladba poptávky,
     která dokáže uplatnit i La a Ce (katalyzátory,
     sklo, leštění -- v USA dnes hlavní domácí použití \cite{usgs}).
     \item \textbf{Recyklace raffinátu nepomáhá} (E6): vracení odpadu na vstup
@@ -656,7 +734,9 @@ $\rightarrow$ redukce $\rightarrow$ NdFeB magnety) a experimenty na něm provede
     Ce-rejekce před kaskádou -- jsou mimo rozsah modelu.
     \item \textbf{Náběh z nuly} trvá $\approx$ 60 dní na první vyhovující
     dodávku -- a to je jen materiálová část; doba od rozhodnutí k první
-    dodávce reálného závodu jsou roky (výstavba + naplnění).
+    dodávce reálného závodu jsou roky: i rekomise separace na Mountain
+    Passu dala první separovaný produkt $\approx$ 6 let od akvizice závodu
+    a plnou kapacitu $\approx$ 8 let od ní \cite{sec}.
 \end{enumerate}
 
 Proč nelze separační kapacitu vybudovat rychle ani po politickém rozhodnutí?

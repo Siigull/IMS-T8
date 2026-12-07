@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.7)  7 DEC 2026 22:23
+This is pdfTeX, Version 3.141592653-2.6-1.40.29 (TeX Live 2026) (preloaded format=pdflatex 2026.12.7)  7 DEC 2026 23:16
 entering extended mode
  restricted \write18 enabled.
  %&-line parsing enabled.
@@ -509,7 +509,7 @@ File: ts1lmr.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 {/home/x3n10h/.TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-ts1.enc}{/home/x3n10h/.TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-mathsy.enc}] [3
 
 {/home/x3n10h/.TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-rm.enc}{/home/x3n10h/.TinyTeX/texmf-dist/fonts/enc/dvips/lm/lm-mathit.enc}] [4]
-LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 209.
+LaTeX Font Info:    Trying to load font information for T1+lmtt on input line 212.
  (/home/x3n10h/.TinyTeX/texmf-dist/tex/latex/lm/t1lmtt.fd
 File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 )
@@ -520,16 +520,16 @@ Package microtype Info: Loading generic protrusion settings for font family
 <plots/diagram_chain.pdf, id=210, 758.835pt x 390.25798pt>
 File: plots/diagram_chain.pdf Graphic file (type pdf)
 <use plots/diagram_chain.pdf>
-Package pdftex.def Info: plots/diagram_chain.pdf  used on input line 229.
+Package pdftex.def Info: plots/diagram_chain.pdf  used on input line 232.
 (pdftex.def)             Requested size: 483.69684pt x 248.76382pt.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <10> on input line 248.
+(Font)              <10> on input line 251.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <7> on input line 248.
+(Font)              <7> on input line 251.
 LaTeX Font Info:    External font `lmex10' loaded for size
-(Font)              <5> on input line 248.
+(Font)              <5> on input line 251.
 
-Overfull \hbox (30.55771pt too wide) in paragraph at lines 248--264
+Overfull \hbox (30.55771pt too wide) in paragraph at lines 251--267
  [][] 
  []
 
@@ -540,49 +540,49 @@ File: lstlang1.sty 2025/11/14 1.11b listings language file
 ) (/home/x3n10h/.TinyTeX/texmf-dist/tex/latex/listings/lstlang1.sty
 File: lstlang1.sty 2025/11/14 1.11b listings language file
 ) [7]
-<plots/e1_train.pdf, id=329, 578.16pt x 303.534pt>
+<plots/e1_train.pdf, id=330, 578.16pt x 303.534pt>
 File: plots/e1_train.pdf Graphic file (type pdf)
 <use plots/e1_train.pdf>
-Package pdftex.def Info: plots/e1_train.pdf  used on input line 374.
+Package pdftex.def Info: plots/e1_train.pdf  used on input line 380.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
  [8
 
  <./plots/e1_train.pdf>]
-<plots/e3_target.pdf, id=388, 578.16pt x 303.534pt>
+<plots/e3_target.pdf, id=390, 578.16pt x 303.534pt>
 File: plots/e3_target.pdf Graphic file (type pdf)
 <use plots/e3_target.pdf>
-Package pdftex.def Info: plots/e3_target.pdf  used on input line 465.
+Package pdftex.def Info: plots/e3_target.pdf  used on input line 473.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
-<plots/e3_purity.pdf, id=389, 578.16pt x 303.534pt>
+<plots/e3_purity.pdf, id=391, 578.16pt x 303.534pt>
 File: plots/e3_purity.pdf Graphic file (type pdf)
 <use plots/e3_purity.pdf>
-Package pdftex.def Info: plots/e3_purity.pdf  used on input line 472.
+Package pdftex.def Info: plots/e3_purity.pdf  used on input line 480.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
  [9] [10 <./plots/e3_target.pdf>]
-<plots/e4_raffinate.pdf, id=465, 578.16pt x 303.534pt>
+<plots/e4_raffinate.pdf, id=470, 578.16pt x 303.534pt>
 File: plots/e4_raffinate.pdf Graphic file (type pdf)
 <use plots/e4_raffinate.pdf>
-Package pdftex.def Info: plots/e4_raffinate.pdf  used on input line 513.
+Package pdftex.def Info: plots/e4_raffinate.pdf  used on input line 560.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
  [11 <./plots/e3_purity.pdf>]
-<plots/e5_rampup.pdf, id=537, 578.16pt x 303.534pt>
+<plots/e5_rampup.pdf, id=546, 578.16pt x 303.534pt>
 File: plots/e5_rampup.pdf Graphic file (type pdf)
 <use plots/e5_rampup.pdf>
-Package pdftex.def Info: plots/e5_rampup.pdf  used on input line 553.
+Package pdftex.def Info: plots/e5_rampup.pdf  used on input line 620.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
  [12 <./plots/e4_raffinate.pdf>]
-<plots/e6_raffinate.pdf, id=595, 578.16pt x 303.534pt>
+<plots/e6_raffinate.pdf, id=606, 578.16pt x 303.534pt>
 File: plots/e6_raffinate.pdf Graphic file (type pdf)
 <use plots/e6_raffinate.pdf>
-Package pdftex.def Info: plots/e6_raffinate.pdf  used on input line 598.
+Package pdftex.def Info: plots/e6_raffinate.pdf  used on input line 675.
 (pdftex.def)             Requested size: 483.69684pt x 253.9386pt.
  [13 <./plots/e5_rampup.pdf>] [14 <./plots/e6_raffinate.pdf>] [15
 
 ]
-<plots/diagram_drawio.pdf, id=729, 1586.17593pt x 1626.075pt>
+<plots/diagram_drawio.pdf, id=743, 1586.17593pt x 1626.075pt>
 File: plots/diagram_drawio.pdf Graphic file (type pdf)
 <use plots/diagram_drawio.pdf>
-Package pdftex.def Info: plots/diagram_drawio.pdf  used on input line 684.
+Package pdftex.def Info: plots/diagram_drawio.pdf  used on input line 764.
 (pdftex.def)             Requested size: 483.69684pt x 495.86531pt.
  [16
 
@@ -595,21 +595,21 @@ LaTeX2e <2026-11-01>
 L3 programming layer <2026-11-26>
  ***********
 Package rerunfilecheck Info: File `main.out' has not changed.
-(rerunfilecheck)             Checksum: 3CD98E38242A2458DB0B2F6793332061;5519.
+(rerunfilecheck)             Checksum: 5C70E2C9894738D74393F2001708D215;5613.
  ) 
 Here is how much of TeX's memory you used:
- 15803 strings out of 468879
- 250948 string characters out of 5452298
- 918819 words of memory out of 5000000
- 44594 multiletter control sequences out of 15000+600000
- 717674 words of font info for 194 fonts, out of 8000000 for 9000
+ 15811 strings out of 468879
+ 251030 string characters out of 5452298
+ 918972 words of memory out of 5000000
+ 44595 multiletter control sequences out of 15000+600000
+ 717923 words of font info for 197 fonts, out of 8000000 for 9000
  14 hyphenation exceptions out of 8191
  74i,11n,79p,1001b,1337s stack positions out of 10000i,1000n,20000p,200000b,200000s
 </home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmmi10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr12.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr17.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr7.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmr8.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmri10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmsy10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></home/x3n10h/.TinyTeX/texmf-dist/fonts/type1/public/lm/lmtti10.pfb>
-Output written on main.pdf (18 pages, 542438 bytes).
+Output written on main.pdf (18 pages, 548222 bytes).
 PDF statistics:
- 844 PDF objects out of 1000 (max. 8388607)
- 420 compressed objects within 5 object streams
- 78 named destinations out of 1000 (max. 500000)
+ 857 PDF objects out of 1000 (max. 8388607)
+ 432 compressed objects within 5 object streams
+ 79 named destinations out of 1000 (max. 500000)
  52990 words of extra memory for PDF output out of 61914 (max. 10000000)
 

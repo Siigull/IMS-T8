@@ -1,0 +1,5 @@
+binary:  ./simlib_main
+command: ./simlib_main --end 200 --stages 32 --no-recycle --feed-stage 8 --csv experiments/e3_purity_stages/feedstage8/data.csv
+git:     208ec4988882455f0d29e9ef5789764b5cf0b803
+date:    2026-12-07T23:09:17+01:00
+    hotovo
